@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'productos',
     'inventario',
     'produccion',
+    'finanzas',
     
 ]
 

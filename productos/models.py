@@ -1,4 +1,6 @@
+from decimal import Decimal
 from django.db import models
+from django.utils import timezone
 
 
 class Categoria(models.Model):
@@ -116,3 +118,4 @@ class Producto(models.Model):
         stock_actual = self.stock_actual or 0
         stock_minimo = self.stock_minimo or 0
         return stock_actual <= stock_minimo
+    
