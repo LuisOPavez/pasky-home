@@ -1,8 +1,29 @@
+# Python
 __pycache__/
 *.pyc
-.env
+*.pyo
+*.pyd
+
+# Entorno virtual
+.venv/
 venv/
-node_modules/
+
+# Variables de entorno
+.env
+.env.local
+
+# Base de datos local
 db.sqlite3
+
+# Archivos subidos por usuarios / imágenes locales
+media/
+
+# Archivos estáticos generados
+staticfiles/
+
+# Sistema
 .DS_Store
-postgres_data/
+Thumbs.db
+
+# Logs
+*.log
