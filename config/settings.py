@@ -37,13 +37,17 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
-    "productos",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'django.contrib.staticfiles'
+    'django.contrib.staticfiles',
+    
+    # Apps del proyecto
+    'productos',
+    'inventario',
+    'produccion',
     
 ]
 
