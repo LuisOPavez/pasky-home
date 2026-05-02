@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from productos.models import Producto
@@ -77,6 +77,11 @@ class Pedido(models.Model):
         default="TRANSFERENCIA"
     )
 
+    stock_descontado = models.BooleanField(
+        default=False,
+        help_text="Indica si este pedido ya descontó insumos del inventario."
+    )
+
     region_envio = models.CharField(max_length=100, blank=True, null=True)
     comuna_envio = models.CharField(max_length=100, blank=True, null=True)
     direccion_envio = models.CharField(max_length=250, blank=True, null=True)
@@ -143,6 +148,65 @@ class Pedido(models.Model):
 
         return (self.ganancia_estimada / self.total_pedido) * Decimal("100")
 
+    def confirmar_y_descontar_stock(self):
+        if self.stock_descontado:
+            raise ValueError("Este pedido ya descontó stock anteriormente.")
+
+        if not self.detalles.exists():
+            raise ValueError("El pedido no tiene productos para descontar.")
+
+        from inventario.models import MovimientoInventario
+
+        with transaction.atomic():
+            for detalle_pedido in self.detalles.select_related("producto").all():
+                producto = detalle_pedido.producto
+                receta = getattr(producto, "receta", None)
+
+                if not receta:
+                    raise ValueError(
+                        f"El producto '{producto.nombre}' no tiene receta configurada."
+                    )
+
+                for detalle_receta in receta.detalles.select_related("insumo").all():
+                    insumo = detalle_receta.insumo
+                    cantidad_requerida = (
+                        detalle_receta.cantidad_requerida
+                        * Decimal(detalle_pedido.cantidad)
+                    )
+
+                    if insumo.stock_actual < cantidad_requerida:
+                        raise ValueError(
+                            f"Stock insuficiente para '{insumo.nombre}'. "
+                            f"Disponible: {insumo.stock_actual}. "
+                            f"Requerido: {cantidad_requerida}."
+                        )
+
+                    insumo.stock_actual -= cantidad_requerida
+                    insumo.save(update_fields=["stock_actual", "actualizado"])
+
+                    MovimientoInventario.objects.create(
+                        insumo=insumo,
+                        tipo_movimiento="SALIDA",
+                        origen="PEDIDO",
+                        cantidad=cantidad_requerida,
+                        costo_unitario=insumo.costo_promedio,
+                        referencia=f"Pedido #{self.id} - {producto.nombre}",
+                        observacion=(
+                            f"Descuento automático por venta de "
+                            f"{detalle_pedido.cantidad} unidad(es)."
+                        ),
+                    )
+
+            self.estado_pedido = "CONFIRMADO"
+            self.stock_descontado = True
+            self.save(
+                update_fields=[
+                    "estado_pedido",
+                    "stock_descontado",
+                    "actualizado",
+                ]
+            )
+
 
 class DetallePedido(models.Model):
     pedido = models.ForeignKey(
@@ -202,4 +266,3 @@ class DetallePedido(models.Model):
     @property
     def ganancia_estimada(self):
         return self.subtotal - self.costo_total_estimado
-

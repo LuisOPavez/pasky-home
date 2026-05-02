@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from .models import Cliente, Pedido, DetallePedido
 
 
@@ -35,6 +35,7 @@ class PedidoAdmin(admin.ModelAdmin):
         "estado_pedido",
         "estado_pago",
         "metodo_pago",
+        "stock_descontado",
         "total_productos",
         "total_pedido",
         "ganancia_estimada",
@@ -60,5 +61,31 @@ class PedidoAdmin(admin.ModelAdmin):
         "costo_estimado_productos",
         "ganancia_estimada",
         "margen_estimado",
+        "stock_descontado",
     )
     inlines = [DetallePedidoInline]
+    
+    actions = ["confirmar_y_descontar_stock"]
+
+    @admin.action(description="Confirmar pedido y descontar stock")
+    def confirmar_y_descontar_stock(self, request, queryset):
+        for pedido in queryset:
+            try:
+                pedido.confirmar_y_descontar_stock()
+                self.message_user(
+                    request,
+                    f"Pedido #{pedido.id} confirmado y stock descontado correctamente.",
+                    level=messages.SUCCESS
+                )
+            except ValueError as error:
+                self.message_user(
+                    request,
+                    f"Pedido #{pedido.id}: {error}",
+                    level=messages.ERROR
+                )
+            except Exception as error:
+                self.message_user(
+                    request,
+                    f"Pedido #{pedido.id}: ocurrió un error inesperado: {error}",
+                    level=messages.ERROR
+                )
