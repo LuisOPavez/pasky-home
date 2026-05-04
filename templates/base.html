@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Pasky Home{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/pasky.css' %}">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="{% static 'img/logo-pasky-home.png' %}" alt="Pasky Home">
+                <h1>Pasky Home</h1>
+                <p>Luz, aroma y amor en cada vela</p>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Principal</div>
+                <div class="nav-menu">
+                    <a href="/dashboard/" class="nav-link">Dashboard</a>
+                    <a href="/inventario/" class="nav-link">Inventario</a>
+                    <a href="/pedidos/" class="nav-link">Pedidos</a>
+                    <a href="/compras/" class="nav-link">Compras</a>
+                    <a href="/gastos/" class="nav-link">Gastos</a>
+                    <a href="/productos/" class="nav-link">Productos</a>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Herramientas</div>
+                <div class="nav-menu">
+                    <a href="/admin/" class="nav-link">Admin técnico</a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <h2>{% block page_title %}Pasky Home{% endblock %}</h2>
+                <p>{% block page_subtitle %}Gestión interna del negocio{% endblock %}</p>
+            </div>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>
