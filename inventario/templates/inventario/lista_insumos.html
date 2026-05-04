@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Inventario | Pasky Home{% endblock %}
+{% block page_title %}Inventario de insumos{% endblock %}
+{% block page_subtitle %}Control de materiales, stock crítico y valor estimado del inventario{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom: 22px;">
+        <a href="/admin/inventario/insumo/add/" class="btn btn-primary">+ Crear insumo</a>
+        <a href="/admin/inventario/comprainsumo/add/" class="btn btn-secondary">+ Registrar compra</a>
+        <a href="/admin/inventario/comprainsumo/" class="btn btn-soft">Ver compras</a>
+        <a href="/admin/inventario/movimientoinventario/" class="btn btn-soft">Ver movimientos</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total insumos</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ total_insumos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Insumos críticos</strong>
+            <div style="font-size:28px; color:{% if insumos_criticos > 0 %}var(--ph-danger){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ insumos_criticos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Valor inventario estimado</strong>
+            <div style="font-size:28px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ valor_inventario|clp }}
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="q">Buscar insumo</label>
+                <input
+                    type="text"
+                    id="q"
+                    name="q"
+                    value="{{ busqueda }}"
+                    placeholder="Ej: cera, aroma, bolsa, colorante..."
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="categoria">Categoría</label>
+                <select id="categoria" name="categoria">
+                    <option value="">Todas</option>
+                    {% for categoria in categorias %}
+                        <option value="{{ categoria }}" {% if categoria == categoria_seleccionada %}selected{% endif %}>
+                            {{ categoria }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos</option>
+                    <option value="critico" {% if estado_seleccionado == "critico" %}selected{% endif %}>Stock crítico</option>
+                    <option value="activo" {% if estado_seleccionado == "activo" %}selected{% endif %}>Activos</option>
+                    <option value="inactivo" {% if estado_seleccionado == "inactivo" %}selected{% endif %}>Inactivos</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="/inventario/" class="btn btn-soft">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table class="table-pasky">
+            <thead>
+                <tr>
+                    <th>Insumo</th>
+                    <th>Categoría</th>
+                    <th>Unidad</th>
+                    <th>Stock actual</th>
+                    <th>Stock mínimo</th>
+                    <th>Costo promedio</th>
+                    <th>Valor stock</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for insumo in insumos %}
+                    <tr>
+                        <td>
+                            <strong>{{ insumo.nombre }}</strong>
+                        </td>
+
+                        <td>
+                            {% if insumo.categoria %}
+                                {{ insumo.categoria }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>{{ insumo.get_unidad_medida_display }}</td>
+
+                        <td>
+                            {% if insumo.requiere_reposicion %}
+                                <span class="badge badge-danger">{{ insumo.stock_actual }}</span>
+                            {% else %}
+                                <span class="badge badge-success">{{ insumo.stock_actual }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ insumo.stock_minimo }}</td>
+
+                        <td>{{ insumo.costo_promedio|clp }}</td>
+
+                        <td>{{ insumo.stock_actual|floatformat:0 }} x {{ insumo.costo_promedio|clp }}</td>
+
+                        <td>
+                            {% if not insumo.activo %}
+                                <span class="badge badge-danger">Inactivo</span>
+                            {% elif insumo.requiere_reposicion %}
+                                <span class="badge badge-danger">Reponer</span>
+                            {% else %}
+                                <span class="badge badge-success">OK</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="/admin/inventario/insumo/{{ insumo.id }}/change/" class="btn btn-soft">
+                                Editar
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9">No se encontraron insumos con los filtros aplicados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}
