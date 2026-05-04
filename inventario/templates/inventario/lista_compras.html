@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Compras de insumos | Pasky Home{% endblock %}
+{% block page_title %}Compras de insumos{% endblock %}
+{% block page_subtitle %}Control de compras, proveedores e ingresos de stock al inventario{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom: 22px;">
+        <a href="/admin/inventario/comprainsumo/add/" class="btn btn-primary">+ Registrar compra</a>
+        <a href="/admin/inventario/comprainsumo/" class="btn btn-secondary">Ingresar compra al stock</a>
+        <a href="/inventario/" class="btn btn-soft">Ver inventario</a>
+        <a href="/admin/inventario/movimientoinventario/" class="btn btn-soft">Ver movimientos</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total compras</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ total_compras }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Pendientes de stock</strong>
+            <div style="font-size:28px; color:{% if compras_pendientes > 0 %}var(--ph-danger){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ compras_pendientes }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Compras actualizadas</strong>
+            <div style="font-size:28px; color:var(--ph-sage); font-weight:700; margin-top:8px;">
+                {{ compras_actualizadas }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total filtrado</strong>
+            <div style="font-size:28px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ total_comprado|clp }}
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="q">Buscar proveedor</label>
+                <input
+                    type="text"
+                    id="q"
+                    name="q"
+                    value="{{ busqueda }}"
+                    placeholder="Ej: TodoVela, proveedor de cera, aromas..."
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="estado">Estado de stock</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos</option>
+                    <option value="pendientes" {% if estado_seleccionado == "pendientes" %}selected{% endif %}>
+                        Pendientes de ingresar al stock
+                    </option>
+                    <option value="actualizadas" {% if estado_seleccionado == "actualizadas" %}selected{% endif %}>
+                        Ya ingresadas al stock
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="/compras/" class="btn btn-soft">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <h3 style="color:var(--ph-pink-strong);">Listado de compras</h3>
+
+        <table class="table-pasky">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Proveedor</th>
+                    <th>Total compra</th>
+                    <th>Estado stock</th>
+                    <th>Observación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for compra in compras %}
+                    <tr>
+                        <td>{{ compra.fecha|date:"d-m-Y" }}</td>
+
+                        <td>
+                            {% if compra.proveedor %}
+                                <strong>{{ compra.proveedor }}</strong>
+                            {% else %}
+                                <strong>Sin proveedor</strong>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ compra.total_compra|clp }}</td>
+
+                        <td>
+                            {% if compra.stock_actualizado %}
+                                <span class="badge badge-success">Ingresada al stock</span>
+                            {% else %}
+                                <span class="badge badge-danger">Pendiente</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if compra.observacion %}
+                                {{ compra.observacion }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="/admin/inventario/comprainsumo/{{ compra.id }}/change/" class="btn btn-soft">
+                                Ver / editar
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">No se encontraron compras con los filtros aplicados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top:24px;" class="content-card">
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Nota operativa</h3>
+        <p style="color:var(--ph-text-soft); line-height:1.5;">
+            Si una compra aparece como <strong>pendiente</strong>, significa que fue registrada,
+            pero aún no se ha ejecutado la acción de ingreso al inventario. Para actualizar el stock,
+            entra a <strong>Ingresar compra al stock</strong>, selecciona la compra y ejecuta la acción
+            <strong>Registrar entrada de insumos al inventario</strong>.
+        </p>
+    </div>
+
+</div>
+{% endblock %}

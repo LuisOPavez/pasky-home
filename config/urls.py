@@ -19,11 +19,14 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from inventario.views import lista_compras
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("dashboard/", include("dashboard.urls")),
-    path("inventario/",include("inventario.urls")),
-    path("gastos/",include("finanzas.urls")),
+    path("inventario/", include("inventario.urls")),
+    path("gastos/", include("finanzas.urls")),
+    path("compras/", lista_compras, name="compras"),
 ]
 
 if settings.DEBUG:

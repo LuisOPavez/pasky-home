@@ -4,7 +4,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import F
 from django.shortcuts import render
 
-from .models import Insumo
+from .models import Insumo, CompraInsumo
 
 
 @staff_member_required
@@ -64,3 +64,42 @@ def lista_insumos(request):
     }
 
     return render(request, "inventario/lista_insumos.html", contexto)
+
+@staff_member_required
+def lista_compras(request):
+    busqueda = request.GET.get("q", "").strip()
+    estado = request.GET.get("estado", "").strip()
+
+    compras = CompraInsumo.objects.all().order_by("-fecha", "-id")
+
+    if busqueda:
+        compras = compras.filter(proveedor__icontains=busqueda)
+
+    if estado == "actualizadas":
+        compras = compras.filter(stock_actualizado=True)
+    elif estado == "pendientes":
+        compras = compras.filter(stock_actualizado=False)
+
+    total_compras = CompraInsumo.objects.count()
+    compras_pendientes = CompraInsumo.objects.filter(stock_actualizado=False).count()
+    compras_actualizadas = CompraInsumo.objects.filter(stock_actualizado=True).count()
+
+    total_comprado = Decimal("0")
+
+    for compra in compras:
+        total_comprado += compra.total_compra
+
+    ultimas_compras = CompraInsumo.objects.order_by("-fecha", "-id")[:8]
+
+    contexto = {
+        "compras": compras,
+        "busqueda": busqueda,
+        "estado_seleccionado": estado,
+        "total_compras": total_compras,
+        "compras_pendientes": compras_pendientes,
+        "compras_actualizadas": compras_actualizadas,
+        "total_comprado": total_comprado,
+        "ultimas_compras": ultimas_compras,
+    }
+
+    return render(request, "inventario/lista_compras.html", contexto)
