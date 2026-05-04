@@ -27,6 +27,7 @@ urlpatterns = [
     path("inventario/", include("inventario.urls")),
     path("gastos/", include("finanzas.urls")),
     path("compras/", lista_compras, name="compras"),
+    path("pedidos/", include("ventas.urls")),
 ]
 
 if settings.DEBUG:

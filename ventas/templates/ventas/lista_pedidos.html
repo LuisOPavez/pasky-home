@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Pedidos | Pasky Home{% endblock %}
+{% block page_title %}Pedidos{% endblock %}
+{% block page_subtitle %}Control de pedidos, pagos, stock descontado y ganancias estimadas{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom: 22px;">
+        <a href="/admin/ventas/pedido/add/" class="btn btn-primary">+ Crear pedido</a>
+        <a href="/admin/ventas/pedido/" class="btn btn-secondary">Confirmar y descontar stock</a>
+        <a href="/dashboard/" class="btn btn-soft">Volver al dashboard</a>
+        <a href="/admin/ventas/cliente/add/" class="btn btn-soft">+ Crear cliente</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Ventas del mes</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ ventas_mes|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Ganancia estimada mes</strong>
+            <div style="font-size:28px; color:var(--ph-sage); font-weight:700; margin-top:8px;">
+                {{ ganancia_mes|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Pedidos pendientes</strong>
+            <div style="font-size:28px; color:{% if pedidos_pendientes > 0 %}var(--ph-gold){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ pedidos_pendientes }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Sin descontar stock</strong>
+            <div style="font-size:28px; color:{% if pedidos_sin_descontar_stock > 0 %}var(--ph-danger){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ pedidos_sin_descontar_stock }}
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total pedidos registrados</strong>
+            <div style="font-size:26px; color:var(--ph-text); font-weight:700; margin-top:8px;">
+                {{ total_pedidos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total filtrado</strong>
+            <div style="font-size:26px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ total_filtrado|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Ganancia filtrada</strong>
+            <div style="font-size:26px; color:var(--ph-sage); font-weight:700; margin-top:8px;">
+                {{ ganancia_filtrada|clp }}
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="q">Buscar cliente</label>
+                <input
+                    type="text"
+                    id="q"
+                    name="q"
+                    value="{{ busqueda }}"
+                    placeholder="Ej: nombre del cliente..."
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="estado_pedido">Estado pedido</label>
+                <select id="estado_pedido" name="estado_pedido">
+                    <option value="">Todos</option>
+                    {% for valor, nombre in estados_pedido %}
+                        <option value="{{ valor }}" {% if valor == estado_pedido_seleccionado %}selected{% endif %}>
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="estado_pago">Estado pago</label>
+                <select id="estado_pago" name="estado_pago">
+                    <option value="">Todos</option>
+                    {% for valor, nombre in estados_pago %}
+                        <option value="{{ valor }}" {% if valor == estado_pago_seleccionado %}selected{% endif %}>
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="stock">Stock descontado</label>
+                <select id="stock" name="stock">
+                    <option value="">Todos</option>
+                    <option value="pendiente" {% if stock_seleccionado == "pendiente" %}selected{% endif %}>
+                        Pendiente de descontar
+                    </option>
+                    <option value="descontado" {% if stock_seleccionado == "descontado" %}selected{% endif %}>
+                        Ya descontado
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="/pedidos/" class="btn btn-soft">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <h3 style="color:var(--ph-pink-strong);">Listado de pedidos</h3>
+
+        <table class="table-pasky">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Estado pedido</th>
+                    <th>Estado pago</th>
+                    <th>Total</th>
+                    <th>Ganancia</th>
+                    <th>Stock</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for pedido in pedidos %}
+                    <tr>
+                        <td>
+                            <strong>#{{ pedido.id }}</strong>
+                        </td>
+
+                        <td>{{ pedido.fecha|date:"d-m-Y H:i" }}</td>
+
+                        <td>
+                            <strong>{{ pedido.cliente.nombre }}</strong>
+                            {% if pedido.cliente.comuna %}
+                                <br>
+                                <small style="color:var(--ph-text-soft);">{{ pedido.cliente.comuna }}</small>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="badge badge-soft">
+                                {{ pedido.get_estado_pedido_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if pedido.estado_pago == "PAGADO" or pedido.estado_pago == "PAGO_SIMULADO" %}
+                                <span class="badge badge-success">{{ pedido.get_estado_pago_display }}</span>
+                            {% elif pedido.estado_pago == "RECHAZADO" %}
+                                <span class="badge badge-danger">{{ pedido.get_estado_pago_display }}</span>
+                            {% else %}
+                                <span class="badge badge-soft">{{ pedido.get_estado_pago_display }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ pedido.total_pedido|clp }}</td>
+
+                        <td>{{ pedido.ganancia_estimada|clp }}</td>
+
+                        <td>
+                            {% if pedido.stock_descontado %}
+                                <span class="badge badge-success">Descontado</span>
+                            {% else %}
+                                <span class="badge badge-danger">Pendiente</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="/admin/ventas/pedido/{{ pedido.id }}/change/" class="btn btn-soft">
+                                Ver / editar
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9">No se encontraron pedidos con los filtros aplicados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top:24px;" class="content-card">
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Nota operativa</h3>
+        <p style="color:var(--ph-text-soft); line-height:1.5;">
+            Si un pedido aparece con stock pendiente, debes entrar a
+            <strong>Confirmar y descontar stock</strong>, seleccionar el pedido y ejecutar la acción
+            <strong>Confirmar pedido y descontar stock</strong>. Esto descontará los insumos según la receta
+            y generará movimientos de inventario.
+        </p>
+    </div>
+
+</div>
+{% endblock %}

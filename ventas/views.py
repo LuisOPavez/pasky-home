@@ -1,3 +1,88 @@
-from django.shortcuts import render
+from decimal import Decimal
 
-# Create your views here.
+from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import render
+from django.utils import timezone
+
+from .models import Pedido
+
+
+@staff_member_required
+def lista_pedidos(request):
+    hoy = timezone.localdate()
+    inicio_mes = hoy.replace(day=1)
+
+    busqueda = request.GET.get("q", "").strip()
+    estado_pedido = request.GET.get("estado_pedido", "").strip()
+    estado_pago = request.GET.get("estado_pago", "").strip()
+    stock = request.GET.get("stock", "").strip()
+
+    pedidos = (
+        Pedido.objects
+        .select_related("cliente")
+        .all()
+        .order_by("-fecha", "-id")
+    )
+
+    if busqueda:
+        pedidos = pedidos.filter(cliente__nombre__icontains=busqueda)
+
+    if estado_pedido:
+        pedidos = pedidos.filter(estado_pedido=estado_pedido)
+
+    if estado_pago:
+        pedidos = pedidos.filter(estado_pago=estado_pago)
+
+    if stock == "descontado":
+        pedidos = pedidos.filter(stock_descontado=True)
+    elif stock == "pendiente":
+        pedidos = pedidos.filter(stock_descontado=False)
+
+    pedidos_mes = Pedido.objects.filter(fecha__date__gte=inicio_mes)
+
+    ventas_mes = Decimal("0")
+    ganancia_mes = Decimal("0")
+
+    for pedido in pedidos_mes:
+        ventas_mes += pedido.total_pedido
+        ganancia_mes += pedido.ganancia_estimada
+
+    total_pedidos = Pedido.objects.count()
+
+    pedidos_pendientes = Pedido.objects.exclude(
+        estado_pedido__in=["ENTREGADO", "CANCELADO"]
+    ).count()
+
+    pedidos_sin_descontar_stock = Pedido.objects.filter(
+        stock_descontado=False
+    ).exclude(
+        estado_pedido="CANCELADO"
+    ).count()
+
+    total_filtrado = Decimal("0")
+    ganancia_filtrada = Decimal("0")
+
+    for pedido in pedidos:
+        total_filtrado += pedido.total_pedido
+        ganancia_filtrada += pedido.ganancia_estimada
+
+    contexto = {
+        "hoy": hoy,
+        "inicio_mes": inicio_mes,
+        "pedidos": pedidos,
+        "busqueda": busqueda,
+        "estado_pedido_seleccionado": estado_pedido,
+        "estado_pago_seleccionado": estado_pago,
+        "stock_seleccionado": stock,
+        "estados_pedido": Pedido.ESTADOS_PEDIDO,
+        "estados_pago": Pedido.ESTADOS_PAGO,
+        "ventas_mes": ventas_mes,
+        "ganancia_mes": ganancia_mes,
+        "total_pedidos": total_pedidos,
+        "pedidos_pendientes": pedidos_pendientes,
+        "pedidos_sin_descontar_stock": pedidos_sin_descontar_stock,
+        "total_filtrado": total_filtrado,
+        "ganancia_filtrada": ganancia_filtrada,
+    }
+
+    return render(request, "ventas/lista_pedidos.html", contexto)
