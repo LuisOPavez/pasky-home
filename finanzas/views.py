@@ -2,9 +2,10 @@ from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from .forms import GastoNegocioForm
 from .models import GastoNegocio
 
 
@@ -56,3 +57,25 @@ def lista_gastos(request):
     }
 
     return render(request, "finanzas/lista_gastos.html", contexto)
+
+@staff_member_required
+def crear_gasto(request):
+    if request.method == "POST":
+        form = GastoNegocioForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("finanzas:lista_gastos")
+    else:
+        form = GastoNegocioForm()
+
+    contexto = {
+        "form": form,
+        "titulo": "Agregar gasto",
+        "subtitulo": "Registra gastos de transporte, publicidad, materiales, herramientas u otros costos del negocio",
+        "boton": "Guardar gasto",
+        "cancelar_url": "/gastos/",
+        "admin_url": "/admin/finanzas/gastonegocio/",
+    }
+
+    return render(request, "finanzas/form_gasto.html", contexto)
