@@ -34,6 +34,13 @@ def inicio(request):
 
     utilidad_estimada = ganancia_mes - gastos_mes
 
+    total_pedidos_mes = pedidos_mes.count()
+
+    if total_pedidos_mes > 0:
+        ticket_promedio = ventas_mes / Decimal(total_pedidos_mes)
+    else:
+        ticket_promedio = Decimal("0")
+
     pedidos_pendientes = Pedido.objects.exclude(
         estado_pedido__in=["ENTREGADO", "CANCELADO"]
     ).count()
@@ -68,6 +75,24 @@ def inicio(request):
         .order_by("-total_vendido")[:5]
     )
 
+    pedidos_recientes = (
+        Pedido.objects
+        .select_related("cliente")
+        .order_by("-fecha")[:8]
+    )
+
+    pedidos_pendientes_detalle = (
+        Pedido.objects
+        .select_related("cliente")
+        .exclude(estado_pedido__in=["ENTREGADO", "CANCELADO"])
+        .order_by("-fecha")[:8]
+    )
+
+    gastos_recientes = (
+        GastoNegocio.objects
+        .order_by("-fecha")[:6]
+    )
+
     contexto = {
         "hoy": hoy,
         "inicio_mes": inicio_mes,
@@ -75,14 +100,17 @@ def inicio(request):
         "ganancia_mes": ganancia_mes,
         "gastos_mes": gastos_mes,
         "utilidad_estimada": utilidad_estimada,
+        "total_pedidos_mes": total_pedidos_mes,
+        "ticket_promedio": ticket_promedio,
         "pedidos_pendientes": pedidos_pendientes,
         "pedidos_confirmados": pedidos_confirmados,
         "pedidos_sin_descontar_stock": pedidos_sin_descontar_stock,
         "stock_critico": stock_critico,
         "ultimos_movimientos": ultimos_movimientos,
         "productos_mas_vendidos": productos_mas_vendidos,
+        "pedidos_recientes": pedidos_recientes,
+        "pedidos_pendientes_detalle": pedidos_pendientes_detalle,
+        "gastos_recientes": gastos_recientes,
     }
 
     return render(request, "dashboard/inicio.html", contexto)
-
-# Create your views here.

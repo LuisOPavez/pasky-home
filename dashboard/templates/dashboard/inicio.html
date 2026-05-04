@@ -1,20 +1,40 @@
+{% load dashboard_filters %}
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <title>Dashboard Pasky Home</title>
+
     <style>
+        :root {
+            --bg: #fff8f3;
+            --primary: #b85c82;
+            --primary-dark: #6b3048;
+            --soft: #f6dce7;
+            --card: #ffffff;
+            --text: #3f2f2f;
+            --muted: #8a5a6a;
+            --danger: #b91c1c;
+            --success: #15803d;
+            --warning: #b45309;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background: #fff8f3;
-            color: #3f2f2f;
+            background: var(--bg);
+            color: var(--text);
         }
 
         header {
-            background: linear-gradient(135deg, #d9779f, #a85575);
+            background: linear-gradient(135deg, #d9779f, #8a3e5c);
             color: white;
-            padding: 26px 40px;
+            padding: 28px 42px;
         }
 
         header h1 {
@@ -28,7 +48,29 @@
         }
 
         main {
-            padding: 30px 40px;
+            padding: 30px 42px;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .quick-actions a {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 999px;
+            background: var(--primary-dark);
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .quick-actions a:hover {
+            background: var(--primary);
         }
 
         .grid {
@@ -38,8 +80,15 @@
             margin-bottom: 28px;
         }
 
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
         .card {
-            background: white;
+            background: var(--card);
             border-radius: 18px;
             padding: 20px;
             box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
@@ -48,37 +97,45 @@
         .card h3 {
             margin: 0;
             font-size: 14px;
-            color: #8a5a6a;
+            color: var(--muted);
         }
 
         .card strong {
             display: block;
             margin-top: 10px;
             font-size: 26px;
-            color: #3f2f2f;
+            color: var(--text);
+        }
+
+        .card small {
+            display: block;
+            margin-top: 8px;
+            color: var(--muted);
         }
 
         .section {
-            background: white;
+            background: var(--card);
             border-radius: 18px;
             padding: 24px;
             margin-bottom: 24px;
             box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            overflow-x: auto;
         }
 
         .section h2 {
             margin-top: 0;
-            color: #6b3048;
+            color: var(--primary-dark);
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            min-width: 650px;
         }
 
         th {
             text-align: left;
-            background: #f6dce7;
+            background: var(--soft);
             padding: 12px;
             color: #5b263c;
         }
@@ -89,13 +146,46 @@
         }
 
         .alerta {
-            color: #b91c1c;
+            color: var(--danger);
             font-weight: bold;
         }
 
         .ok {
-            color: #15803d;
+            color: var(--success);
             font-weight: bold;
+        }
+
+        .warning {
+            color: var(--warning);
+            font-weight: bold;
+        }
+
+        .negativo {
+            color: var(--danger) !important;
+        }
+
+        .positivo {
+            color: var(--success) !important;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--soft);
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .badge-ok {
+            background: #dcfce7;
+            color: var(--success);
         }
 
         .links {
@@ -107,27 +197,23 @@
             margin: 6px 8px 6px 0;
             padding: 10px 16px;
             border-radius: 999px;
-            background: #6b3048;
+            background: var(--primary-dark);
             color: white;
             text-decoration: none;
             font-size: 14px;
         }
 
         .links a:hover {
-            background: #8a3e5c;
+            background: var(--primary);
         }
 
-        .negativo {
-            color: #b91c1c;
-        }
-
-        .positivo {
-            color: #15803d;
-        }
-
-        @media (max-width: 1000px) {
+        @media (max-width: 1100px) {
             .grid {
                 grid-template-columns: repeat(2, minmax(160px, 1fr));
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -144,12 +230,13 @@
                 grid-template-columns: 1fr;
             }
 
-            table {
-                font-size: 13px;
+            header h1 {
+                font-size: 24px;
             }
         }
     </style>
 </head>
+
 <body>
     <header>
         <h1>Dashboard interno Pasky Home</h1>
@@ -157,50 +244,143 @@
     </header>
 
     <main>
+        <div class="quick-actions">
+            <a href="/admin/ventas/pedido/add/">+ Crear pedido</a>
+            <a href="/admin/inventario/comprainsumo/add/">+ Registrar compra de insumos</a>
+            <a href="/admin/finanzas/gastonegocio/add/">+ Agregar gasto</a>
+            <a href="/admin/productos/producto/add/">+ Crear producto</a>
+            <a href="/admin/inventario/insumo/">Ver inventario</a>
+            <a href="/admin/">Admin Django</a>
+        </div>
+
         <div class="grid">
             <div class="card">
                 <h3>Ventas del mes</h3>
-                <strong>${{ ventas_mes|floatformat:0 }}</strong>
+                <strong>{{ ventas_mes|clp }}</strong>
+                <small>Total vendido incluyendo envío cobrado.</small>
             </div>
 
             <div class="card">
                 <h3>Ganancia estimada</h3>
-                <strong>${{ ganancia_mes|floatformat:0 }}</strong>
+                <strong>{{ ganancia_mes|clp }}</strong>
+                <small>Ventas menos costos estimados por pedido.</small>
             </div>
 
             <div class="card">
                 <h3>Gastos del mes</h3>
-                <strong>${{ gastos_mes|floatformat:0 }}</strong>
+                <strong>{{ gastos_mes|clp }}</strong>
+                <small>Gastos registrados en finanzas.</small>
             </div>
 
             <div class="card">
                 <h3>Utilidad estimada</h3>
                 <strong class="{% if utilidad_estimada < 0 %}negativo{% else %}positivo{% endif %}">
-                    ${{ utilidad_estimada|floatformat:0 }}
+                    {{ utilidad_estimada|clp }}
                 </strong>
+                <small>Ganancia estimada menos gastos.</small>
             </div>
         </div>
 
         <div class="grid">
             <div class="card">
-                <h3>Pedidos pendientes</h3>
-                <strong>{{ pedidos_pendientes }}</strong>
+                <h3>Pedidos del mes</h3>
+                <strong>{{ total_pedidos_mes }}</strong>
+                <small>Pedidos registrados desde inicio de mes.</small>
             </div>
 
             <div class="card">
-                <h3>Pedidos confirmados</h3>
-                <strong>{{ pedidos_confirmados }}</strong>
+                <h3>Ticket promedio</h3>
+                <strong>{{ ticket_promedio|clp }}</strong>
+                <small>Promedio de venta por pedido.</small>
+            </div>
+
+            <div class="card">
+                <h3>Pedidos pendientes</h3>
+                <strong class="{% if pedidos_pendientes > 0 %}warning{% else %}positivo{% endif %}">
+                    {{ pedidos_pendientes }}
+                </strong>
+                <small>Pedidos aún no entregados ni cancelados.</small>
             </div>
 
             <div class="card">
                 <h3>Pedidos sin descontar stock</h3>
-                <strong>{{ pedidos_sin_descontar_stock }}</strong>
+                <strong class="{% if pedidos_sin_descontar_stock > 0 %}negativo{% else %}positivo{% endif %}">
+                    {{ pedidos_sin_descontar_stock }}
+                </strong>
+                <small>Revisar para mantener inventario correcto.</small>
             </div>
+        </div>
 
-            <div class="card">
-                <h3>Insumos críticos</h3>
-                <strong>{{ stock_critico|length }}</strong>
-            </div>
+        <div class="grid-2">
+            <section class="section">
+                <h2>Pedidos pendientes</h2>
+
+                {% if pedidos_pendientes_detalle %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cliente</th>
+                                <th>Estado</th>
+                                <th>Total</th>
+                                <th>Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_pendientes_detalle %}
+                                <tr>
+                                    <td>
+                                        <a href="/admin/ventas/pedido/{{ pedido.id }}/change/">
+                                            #{{ pedido.id }}
+                                        </a>
+                                    </td>
+                                    <td>{{ pedido.cliente.nombre }}</td>
+                                    <td><span class="badge">{{ pedido.get_estado_pedido_display }}</span></td>
+                                    <td>{{ pedido.total_pedido|clp }}</td>
+                                    <td>
+                                        {% if pedido.stock_descontado %}
+                                            <span class="badge badge-ok">Descontado</span>
+                                        {% else %}
+                                            <span class="badge badge-danger">Pendiente</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="ok">No hay pedidos pendientes.</p>
+                {% endif %}
+            </section>
+
+            <section class="section">
+                <h2>Gastos recientes</h2>
+
+                {% if gastos_recientes %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Categoría</th>
+                                <th>Descripción</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for gasto in gastos_recientes %}
+                                <tr>
+                                    <td>{{ gasto.fecha|date:"d-m-Y" }}</td>
+                                    <td>{{ gasto.get_categoria_display }}</td>
+                                    <td>{{ gasto.descripcion }}</td>
+                                    <td>{{ gasto.monto|clp }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>Aún no hay gastos registrados.</p>
+                {% endif %}
+            </section>
         </div>
 
         <section class="section">
@@ -219,7 +399,11 @@
                     <tbody>
                         {% for insumo in stock_critico %}
                             <tr>
-                                <td>{{ insumo.nombre }}</td>
+                                <td>
+                                    <a href="/admin/inventario/insumo/{{ insumo.id }}/change/">
+                                        {{ insumo.nombre }}
+                                    </a>
+                                </td>
                                 <td class="alerta">{{ insumo.stock_actual }}</td>
                                 <td>{{ insumo.stock_minimo }}</td>
                                 <td>{{ insumo.get_unidad_medida_display }}</td>
