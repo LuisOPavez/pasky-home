@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Productos | Pasky Home{% endblock %}
+{% block page_title %}Productos{% endblock %}
+{% block page_subtitle %}Catálogo visual de velas, arreglos, aromas y regalos personalizados{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom: 22px;">
+        <a href="/productos/crear/" class="btn btn-primary">+ Crear producto</a>
+        <a href="/admin/productos/producto/" class="btn btn-soft">Admin técnico productos</a>
+        <a href="/dashboard/" class="btn btn-soft">Volver al dashboard</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total productos</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ total_productos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Productos activos</strong>
+            <div style="font-size:28px; color:var(--ph-sage); font-weight:700; margin-top:8px;">
+                {{ productos_activos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Productos inactivos</strong>
+            <div style="font-size:28px; color:var(--ph-danger); font-weight:700; margin-top:8px;">
+                {{ productos_inactivos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Valor catálogo estimado</strong>
+            <div style="font-size:28px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ valor_catalogo|clp }}
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="q">Buscar producto</label>
+                <input
+                    type="text"
+                    id="q"
+                    name="q"
+                    value="{{ busqueda }}"
+                    placeholder="Ej: vela burbuja, jazmín, ramo, tarjeta..."
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="categoria">Categoría</label>
+                <select id="categoria" name="categoria">
+                    <option value="">Todas</option>
+                    {% for categoria in categorias %}
+                        <option value="{{ categoria.id }}" {% if categoria.id|stringformat:"s" == categoria_seleccionada %}selected{% endif %}>
+                            {{ categoria.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos</option>
+                    <option value="activo" {% if estado_seleccionado == "activo" %}selected{% endif %}>Activos</option>
+                    <option value="inactivo" {% if estado_seleccionado == "inactivo" %}selected{% endif %}>Inactivos</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="/productos/" class="btn btn-soft">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(240px, 1fr)); gap:22px;">
+        {% for producto in productos %}
+            <div class="content-card" style="padding:0; overflow:hidden;">
+                <div style="background:linear-gradient(135deg, #fff8f3, #f6dce7); min-height:190px; display:flex; align-items:center; justify-content:center;">
+                    {% if producto.imagen %}
+                        <img
+                            src="{{ producto.imagen.url }}"
+                            alt="{{ producto.nombre }}"
+                            style="width:100%; height:220px; object-fit:cover;"
+                        >
+                    {% else %}
+                        <div style="text-align:center; color:var(--ph-text-soft); padding:30px;">
+                            <div style="font-size:46px;">🕯️</div>
+                            <div>Sin imagen</div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div style="padding:18px;">
+                    <h3 style="margin:0; color:var(--ph-pink-strong);">
+                        {{ producto.nombre }}
+                    </h3>
+
+                    <div style="margin:10px 0;">
+                        {% if producto.categoria %}
+                            <span class="badge badge-soft">{{ producto.categoria }}</span>
+                        {% endif %}
+
+                        {% if producto.activo %}
+                            <span class="badge badge-success">Activo</span>
+                        {% else %}
+                            <span class="badge badge-danger">Inactivo</span>
+                        {% endif %}
+                    </div>
+
+                    {% if producto.descripcion %}
+                        <p style="color:var(--ph-text-soft); line-height:1.5;">
+                            {{ producto.descripcion|truncatechars:120 }}
+                        </p>
+                    {% endif %}
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+                        <div>
+                            <small style="display:block; color:var(--ph-text-soft);">Precio</small>
+                            <strong style="font-size:22px; color:var(--ph-gold);">
+                                {{ producto.precio|clp }}
+                            </strong>
+                        </div>
+
+                        <a href="/productos/{{ producto.id }}/editar/" class="btn btn-soft">
+                            Editar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="content-card">
+                No se encontraron productos con los filtros aplicados.
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

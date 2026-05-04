@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} | Pasky Home{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="content-card" style="border-color:var(--ph-danger); margin-bottom:18px;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small style="color:var(--ph-text-soft);">{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% if field.errors %}
+                        <small style="color:var(--ph-danger);">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">{{ boton }}</button>
+            <a href="/productos/" class="btn btn-soft">Cancelar</a>
+            <a href="/admin/productos/producto/" class="btn btn-soft">Admin técnico</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}
