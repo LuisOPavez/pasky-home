@@ -133,6 +133,8 @@ def editar_producto(request, pk):
         "titulo": "Editar producto",
         "subtitulo": f"Actualiza la información de {producto}",
         "boton": "Guardar cambios",
+        "cancelar_url": "/productos/",
+        "admin_url": "/admin/productos/producto/",
     }
 
     return render(request, "productos/form_producto.html", contexto)
