@@ -3,10 +3,10 @@ from decimal import Decimal
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.db.models import F
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import InsumoForm, CompraInsumoForm, DetalleCompraInsumoFormSet
-from .models import Insumo, CompraInsumo    
+from .models import Insumo, CompraInsumo
 
 @staff_member_required
 def lista_insumos(request):
@@ -167,3 +167,28 @@ def crear_compra(request):
     }
 
     return render(request, "inventario/form_compra.html", contexto)
+
+@staff_member_required
+def editar_insumo(request, pk):
+    insumo = get_object_or_404(Insumo, pk=pk)
+
+    if request.method == "POST":
+        form = InsumoForm(request.POST, instance=insumo)
+
+        if form.is_valid():
+            form.save()
+            return redirect("inventario:lista_insumos")
+    else:
+        form = InsumoForm(instance=insumo)
+
+    contexto = {
+        "form": form,
+        "insumo": insumo,
+        "titulo": "Editar insumo",
+        "subtitulo": f"Actualiza los datos de {insumo.nombre}",
+        "boton": "Guardar cambios",
+        "cancelar_url": "/inventario/",
+        "admin_url": "/admin/inventario/insumo/",
+    }
+
+    return render(request, "inventario/form_insumo.html", contexto)
