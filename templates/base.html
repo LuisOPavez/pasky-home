@@ -43,6 +43,24 @@
                 <p>{% block page_subtitle %}Gestión interna del negocio{% endblock %}</p>
             </div>
 
+            {% if messages %}
+                <div style="margin-bottom:18px;">
+                    {% for message in messages %}
+                        <div class="content-card" style="
+                            margin-bottom:10px;
+                            border:1px solid {% if message.tags == 'success' %}var(--ph-success){% elif message.tags == 'error' %}var(--ph-danger){% else %}var(--ph-gold){% endif %};
+                            background:#fff8f3;
+                        ">
+                            <strong style="
+                                color:{% if message.tags == 'success' %}var(--ph-success){% elif message.tags == 'error' %}var(--ph-danger){% else %}var(--ph-gold){% endif %};
+                            ">
+                                {{ message }}
+                            </strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
             {% block content %}{% endblock %}
         </main>
     </div>

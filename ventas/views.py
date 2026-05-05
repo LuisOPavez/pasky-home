@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -243,3 +244,24 @@ def editar_pedido(request, pk):
     }
 
     return render(request, "ventas/form_pedido.html", contexto)
+
+@staff_member_required
+def confirmar_stock_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+
+    if request.method != "POST":
+        return redirect("ventas:lista_pedidos")
+
+    try:
+        pedido.confirmar_y_descontar_stock()
+        messages.success(
+            request,
+            f"Pedido #{pedido.id} confirmado y stock descontado correctamente."
+        )
+    except ValueError as error:
+        messages.error(
+            request,
+            f"Pedido #{pedido.id}: {error}"
+        )
+
+    return redirect("ventas:lista_pedidos")

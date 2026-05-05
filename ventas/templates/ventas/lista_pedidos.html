@@ -10,7 +10,7 @@
 
     <div class="page-actions" style="margin-bottom: 22px;">
         <a href="/pedidos/crear/" class="btn btn-primary">+ Crear pedido</a>
-        <a href="/admin/ventas/pedido/" class="btn btn-secondary">Confirmar y descontar stock</a>
+        <a href="/pedidos/?stock=pendiente" class="btn btn-secondary">Ver pedidos pendientes de stock</a>
         <a href="/dashboard/" class="btn btn-soft">Volver al dashboard</a>
         <a href="/clientes/crear/" class="btn btn-soft">+ Crear cliente</a>
     </div>
@@ -189,9 +189,20 @@
                         </td>
 
                         <td>
-                            <a href="/pedidos/{{ pedido.id }}/editar/" class="btn btn-soft">
-                                Ver / editar
-                            </a>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <a href="/pedidos/{{ pedido.id }}/editar/" class="btn btn-soft">
+                                    Ver / editar
+                                </a>
+
+                                {% if not pedido.stock_descontado and pedido.estado_pedido != "CANCELADO" %}
+                                    <form method="post" action="/pedidos/{{ pedido.id }}/confirmar-stock/" style="margin:0;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-secondary">
+                                            Confirmar stock
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                 {% empty %}
