@@ -21,6 +21,7 @@ from django.conf.urls.static import static
 
 from inventario.views import lista_compras, crear_compra
 from inventario.views import lista_compras
+from ventas.views import lista_clientes, crear_cliente, editar_cliente
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -31,6 +32,9 @@ urlpatterns = [
     path("pedidos/", include("ventas.urls")),
     path("productos/", include("productos.urls")),
     path("compras/crear/", crear_compra, name="crear_compra"),
+    path("clientes/", lista_clientes, name="clientes"),
+    path("clientes/crear/", crear_cliente, name="crear_cliente"),
+    path("clientes/<int:pk>/editar/", editar_cliente, name="editar_cliente"),
 ]
 
 if settings.DEBUG:

@@ -1,8 +1,19 @@
 from django import forms
 from django.forms import inlineformset_factory
 
-from .models import Pedido, DetallePedido
+from .models import Cliente, Pedido, DetallePedido
 
+class ClienteForm(forms.ModelForm):
+    class Meta:
+        model = Cliente
+        fields = "__all__"
+
+        widgets = {
+            "direccion": forms.TextInput(
+                attrs={"placeholder": "Dirección del cliente"}
+            ),
+            "observacion": forms.Textarea(attrs={"rows": 3}),
+        }
 
 class PedidoForm(forms.ModelForm):
     class Meta:

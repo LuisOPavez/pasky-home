@@ -2,11 +2,11 @@ from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import PedidoForm, DetallePedidoFormSet
-from .models import Pedido
+from .forms import ClienteForm, PedidoForm, DetallePedidoFormSet
+from .models import Cliente, Pedido
 
 
 @staff_member_required
@@ -129,3 +129,75 @@ def crear_pedido(request):
     }
 
     return render(request, "ventas/form_pedido.html", contexto)
+
+@staff_member_required
+def lista_clientes(request):
+    busqueda = request.GET.get("q", "").strip()
+
+    clientes = Cliente.objects.all().order_by("nombre")
+
+    if busqueda:
+        clientes = clientes.filter(nombre__icontains=busqueda)
+
+    total_clientes = Cliente.objects.count()
+    clientes_con_pedidos = Cliente.objects.filter(pedidos__isnull=False).distinct().count()
+    clientes_sin_pedidos = total_clientes - clientes_con_pedidos
+
+    contexto = {
+        "clientes": clientes,
+        "busqueda": busqueda,
+        "total_clientes": total_clientes,
+        "clientes_con_pedidos": clientes_con_pedidos,
+        "clientes_sin_pedidos": clientes_sin_pedidos,
+    }
+
+    return render(request, "ventas/lista_clientes.html", contexto)
+
+
+@staff_member_required
+def crear_cliente(request):
+    if request.method == "POST":
+        form = ClienteForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("ventas:lista_clientes")
+    else:
+        form = ClienteForm()
+
+    contexto = {
+        "form": form,
+        "titulo": "Crear cliente",
+        "subtitulo": "Registra clientes para asociarlos a pedidos, entregas y compras personalizadas",
+        "boton": "Guardar cliente",
+        "cancelar_url": "/clientes/",
+        "admin_url": "/admin/ventas/cliente/",
+    }
+
+    return render(request, "ventas/form_cliente.html", contexto)
+
+
+@staff_member_required
+def editar_cliente(request, pk):
+    cliente = get_object_or_404(Cliente, pk=pk)
+
+    if request.method == "POST":
+        form = ClienteForm(request.POST, instance=cliente)
+
+        if form.is_valid():
+            form.save()
+            return redirect("ventas:lista_clientes")
+    else:
+        form = ClienteForm(instance=cliente)
+
+    contexto = {
+        "form": form,
+        "cliente": cliente,
+        "titulo": "Editar cliente",
+        "subtitulo": f"Actualiza los datos de {cliente.nombre}",
+        "boton": "Guardar cambios",
+        "cancelar_url": "/clientes/",
+        "admin_url": "/admin/ventas/cliente/",
+    }
+
+    return render(request, "ventas/form_cliente.html", contexto)
