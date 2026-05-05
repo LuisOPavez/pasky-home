@@ -1,9 +1,11 @@
 from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
-from django.shortcuts import render
+from django.db import transaction
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from .forms import PedidoForm, DetallePedidoFormSet
 from .models import Pedido
 
 
@@ -86,3 +88,44 @@ def lista_pedidos(request):
     }
 
     return render(request, "ventas/lista_pedidos.html", contexto)
+
+@staff_member_required
+def crear_pedido(request):
+    mensaje_error = None
+
+    if request.method == "POST":
+        form = PedidoForm(request.POST)
+        formset = DetallePedidoFormSet(request.POST)
+
+        if form.is_valid() and formset.is_valid():
+            try:
+                with transaction.atomic():
+                    pedido = form.save()
+                    formset.instance = pedido
+                    formset.save()
+
+                    if "confirmar_stock" in request.POST:
+                        pedido.confirmar_y_descontar_stock()
+
+                return redirect("ventas:lista_pedidos")
+
+            except ValueError as error:
+                mensaje_error = str(error)
+        else:
+            mensaje_error = "Revisa los datos ingresados en el pedido y sus detalles."
+    else:
+        form = PedidoForm()
+        formset = DetallePedidoFormSet()
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "titulo": "Crear pedido",
+        "subtitulo": "Registra pedidos, productos, personalización, pago y despacho",
+        "boton": "Guardar pedido",
+        "cancelar_url": "/pedidos/",
+        "admin_url": "/admin/ventas/pedido/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "ventas/form_pedido.html", contexto)

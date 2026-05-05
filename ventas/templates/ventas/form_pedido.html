@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} | Pasky Home{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    {% if mensaje_error %}
+        <div class="content-card" style="border:1px solid var(--ph-danger); margin-bottom:18px;">
+            <strong style="color:var(--ph-danger);">Error:</strong>
+            <p style="margin-bottom:0;">{{ mensaje_error }}</p>
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Datos generales del pedido</h3>
+
+        {% if form.non_field_errors %}
+            <div class="content-card" style="border-color:var(--ph-danger); margin-bottom:18px;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-grid" style="margin-bottom:24px;">
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small style="color:var(--ph-text-soft);">{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% if field.errors %}
+                        <small style="color:var(--ph-danger);">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <h3 style="color:var(--ph-pink-strong);">Productos del pedido</h3>
+
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="content-card" style="border-color:var(--ph-danger); margin-bottom:18px;">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <div class="table-wrap">
+            <table class="table-pasky">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Cantidad</th>
+                        <th>Precio unitario</th>
+                        <th>Personalizado</th>
+                        <th>Color</th>
+                        <th>Aroma</th>
+                        <th>Mensaje</th>
+                        <th>Eliminar</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for detalle_form in formset %}
+                        <tr>
+                            <td>
+                                {{ detalle_form.id }}
+                                {{ detalle_form.producto }}
+                                {% if detalle_form.producto.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ detalle_form.producto.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.cantidad }}
+                                {% if detalle_form.cantidad.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ detalle_form.cantidad.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.precio_unitario }}
+                                {% if detalle_form.precio_unitario.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ detalle_form.precio_unitario.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.personalizado }}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.color_seleccionado }}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.aroma_seleccionado }}
+                            </td>
+
+                            <td>
+                                {{ detalle_form.mensaje_personalizado }}
+                            </td>
+
+                            <td>
+                                {% if detalle_form.DELETE %}
+                                    {{ detalle_form.DELETE }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% if detalle_form.observacion %}
+                            <tr>
+                                <td colspan="8">
+                                    <div class="form-group">
+                                        <label>Observación del producto</label>
+                                        {{ detalle_form.observacion }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="content-card" style="margin-top:24px; background:#fff8f3;">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Opciones de inventario</h3>
+
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;">
+                <input type="checkbox" name="confirmar_stock">
+                Guardar pedido, confirmar y descontar stock inmediatamente
+            </label>
+
+            <p style="color:var(--ph-text-soft); margin-bottom:0;">
+                Si marcas esta opción, el sistema cambiará el pedido a confirmado,
+                descontará los insumos según la receta del producto y generará movimientos de inventario.
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Guardar pedido</button>
+            <a href="/pedidos/" class="btn btn-soft">Cancelar</a>
+            <a href="/admin/ventas/pedido/" class="btn btn-soft">Admin técnico</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}
