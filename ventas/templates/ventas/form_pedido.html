@@ -14,6 +14,17 @@
         </div>
     {% endif %}
 
+    {% if pedido and pedido.stock_descontado %}
+        <div class="content-card" style="border:1px solid var(--ph-gold); margin-bottom:18px; background:#fff8f3;">
+            <strong style="color:var(--ph-gold);">Pedido con stock ya descontado</strong>
+            <p style="margin-bottom:0; color:var(--ph-text-soft);">
+                Este pedido ya descontó insumos del inventario. Si modificas productos o cantidades,
+                el sistema no revertirá automáticamente el stock anterior. Por ahora, usa esta edición
+                solo para datos generales, pago, despacho u observaciones.
+            </p>
+        </div>
+    {% endif %}
+    
     <form method="post">
         {% csrf_token %}
 

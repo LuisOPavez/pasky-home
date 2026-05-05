@@ -201,3 +201,45 @@ def editar_cliente(request, pk):
     }
 
     return render(request, "ventas/form_cliente.html", contexto)
+
+@staff_member_required
+def editar_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+    mensaje_error = None
+
+    if request.method == "POST":
+        form = PedidoForm(request.POST, instance=pedido)
+        formset = DetallePedidoFormSet(request.POST, instance=pedido)
+
+        if form.is_valid() and formset.is_valid():
+            try:
+                with transaction.atomic():
+                    pedido = form.save()
+                    formset.save()
+
+                    if "confirmar_stock" in request.POST and not pedido.stock_descontado:
+                        pedido.confirmar_y_descontar_stock()
+
+                return redirect("ventas:lista_pedidos")
+
+            except ValueError as error:
+                mensaje_error = str(error)
+        else:
+            mensaje_error = "Revisa los datos ingresados en el pedido y sus detalles."
+    else:
+        form = PedidoForm(instance=pedido)
+        formset = DetallePedidoFormSet(instance=pedido)
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "pedido": pedido,
+        "titulo": f"Editar pedido #{pedido.id}",
+        "subtitulo": f"Actualiza el pedido asociado a {pedido.cliente.nombre}",
+        "boton": "Guardar cambios",
+        "cancelar_url": "/pedidos/",
+        "admin_url": "/admin/ventas/pedido/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "ventas/form_pedido.html", contexto)
