@@ -1,12 +1,12 @@
 from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
 from django.db.models import F
 from django.shortcuts import redirect, render
 
-from .forms import InsumoForm
-from .models import Insumo, CompraInsumo
-
+from .forms import InsumoForm, CompraInsumoForm, DetalleCompraInsumoFormSet
+from .models import Insumo, CompraInsumo    
 
 @staff_member_required
 def lista_insumos(request):
@@ -126,3 +126,44 @@ def crear_insumo(request):
     }
 
     return render(request, "inventario/form_insumo.html", contexto)
+
+@staff_member_required
+def crear_compra(request):
+    mensaje_error = None
+
+    if request.method == "POST":
+        form = CompraInsumoForm(request.POST)
+        formset = DetalleCompraInsumoFormSet(request.POST)
+
+        if form.is_valid() and formset.is_valid():
+            try:
+                with transaction.atomic():
+                    compra = form.save()
+                    formset.instance = compra
+                    formset.save()
+
+                    if "registrar_stock" in request.POST:
+                        compra.registrar_entrada_inventario()
+
+                return redirect("/compras/")
+
+            except ValueError as error:
+                mensaje_error = str(error)
+        else:
+            mensaje_error = "Revisa los datos ingresados en la compra y sus detalles."
+    else:
+        form = CompraInsumoForm()
+        formset = DetalleCompraInsumoFormSet()
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "titulo": "Registrar compra de insumos",
+        "subtitulo": "Registra compras de cera, aromas, colorantes, mechas, bolsas, cajas y otros materiales",
+        "boton": "Guardar compra",
+        "cancelar_url": "/compras/",
+        "admin_url": "/admin/inventario/comprainsumo/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "inventario/form_compra.html", contexto)

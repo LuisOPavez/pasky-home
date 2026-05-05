@@ -19,6 +19,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from inventario.views import lista_compras, crear_compra
 from inventario.views import lista_compras
 
 urlpatterns = [
@@ -29,6 +30,7 @@ urlpatterns = [
     path("compras/", lista_compras, name="compras"),
     path("pedidos/", include("ventas.urls")),
     path("productos/", include("productos.urls")),
+    path("compras/crear/", crear_compra, name="crear_compra"),
 ]
 
 if settings.DEBUG:
