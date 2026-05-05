@@ -2,8 +2,9 @@ from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import F
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
+from .forms import InsumoForm
 from .models import Insumo, CompraInsumo
 
 
@@ -103,3 +104,25 @@ def lista_compras(request):
     }
 
     return render(request, "inventario/lista_compras.html", contexto)
+
+@staff_member_required
+def crear_insumo(request):
+    if request.method == "POST":
+        form = InsumoForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("inventario:lista_insumos")
+    else:
+        form = InsumoForm()
+
+    contexto = {
+        "form": form,
+        "titulo": "Crear insumo",
+        "subtitulo": "Registra materiales como cera, aromas, colorantes, mechas, bolsas, cajas o tarjetas",
+        "boton": "Guardar insumo",
+        "cancelar_url": "/inventario/",
+        "admin_url": "/admin/inventario/insumo/",
+    }
+
+    return render(request, "inventario/form_insumo.html", contexto)

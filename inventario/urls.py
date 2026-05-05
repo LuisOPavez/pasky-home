@@ -1,8 +1,9 @@
 from django.urls import path
-from .views import lista_insumos
+from .views import lista_insumos, crear_insumo
 
 app_name = "inventario"
 
 urlpatterns = [
     path("", lista_insumos, name="lista_insumos"),
+    path("crear/", crear_insumo, name="crear_insumo"),
 ]

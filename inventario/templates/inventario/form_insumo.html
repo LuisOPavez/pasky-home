@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} | Pasky Home{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    {% include "componentes/formulario_visual.html" %}
+</div>
+{% endblock %}
