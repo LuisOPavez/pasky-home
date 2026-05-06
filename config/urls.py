@@ -18,11 +18,13 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.shortcuts import redirect
 
 from inventario.views import lista_compras, crear_compra, editar_compra, registrar_stock_compra
 from ventas.views import lista_clientes, crear_cliente, editar_cliente
 
 urlpatterns = [
+    path("", lambda request: redirect("/dashboard/")),
     path("admin/", admin.site.urls),
     path("dashboard/", include("dashboard.urls")),
     path("inventario/", include("inventario.urls")),
