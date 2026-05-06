@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Movimientos de inventario | Pasky Home{% endblock %}
+{% block page_title %}Movimientos de inventario{% endblock %}
+{% block page_subtitle %}Registro de entradas, salidas, compras, pedidos y ajustes de stock{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom: 22px;">
+        <a href="/inventario/" class="btn btn-primary">Volver al inventario</a>
+        <a href="/compras/crear/" class="btn btn-secondary">+ Registrar compra</a>
+        <a href="/pedidos/" class="btn btn-soft">Ver pedidos</a>
+        <a href="/dashboard/" class="btn btn-soft">Volver al dashboard</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Total movimientos</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ total_movimientos }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Entradas</strong>
+            <div style="font-size:28px; color:var(--ph-success); font-weight:700; margin-top:8px;">
+                {{ total_entradas }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Salidas</strong>
+            <div style="font-size:28px; color:var(--ph-danger); font-weight:700; margin-top:8px;">
+                {{ total_salidas }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Valor filtrado</strong>
+            <div style="font-size:28px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ valor_movimientos_filtrados|clp }}
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="q">Buscar insumo o material</label>
+                <input
+                    type="text"
+                    id="q"
+                    name="q"
+                    value="{{ busqueda }}"
+                    placeholder="Ej: cera, pabilo, aroma, bolsa..."
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="tipo">Tipo movimiento</label>
+                <select id="tipo" name="tipo">
+                    <option value="">Todos</option>
+                    {% for valor, nombre in tipos_movimiento %}
+                        <option value="{{ valor }}" {% if valor == tipo_seleccionado %}selected{% endif %}>
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="origen">Origen</label>
+                <select id="origen" name="origen">
+                    <option value="">Todos</option>
+                    {% for valor, nombre in origenes_movimiento %}
+                        <option value="{{ valor }}" {% if valor == origen_seleccionado %}selected{% endif %}>
+                            {{ nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="/inventario/movimientos/" class="btn btn-soft">Limpiar filtros</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <h3 style="color:var(--ph-pink-strong);">Listado de movimientos</h3>
+
+        <table class="table-pasky">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Insumo / material</th>
+                    <th>Tipo</th>
+                    <th>Origen</th>
+                    <th>Cantidad</th>
+                    <th>Costo unitario</th>
+                    <th>Referencia</th>
+                    <th>Observación</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha|date:"d-m-Y H:i" }}</td>
+
+                        <td>
+                            <strong>{{ movimiento.insumo.nombre }}</strong>
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo_movimiento == "ENTRADA" %}
+                                <span class="badge badge-success">{{ movimiento.get_tipo_movimiento_display }}</span>
+                            {% elif movimiento.tipo_movimiento == "SALIDA" %}
+                                <span class="badge badge-danger">{{ movimiento.get_tipo_movimiento_display }}</span>
+                            {% else %}
+                                <span class="badge badge-soft">{{ movimiento.get_tipo_movimiento_display }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="badge badge-soft">
+                                {{ movimiento.get_origen_display }}
+                            </span>
+                        </td>
+
+                        <td>{{ movimiento.cantidad }}</td>
+
+                        <td>{{ movimiento.costo_unitario|clp }}</td>
+
+                        <td>
+                            {% if movimiento.referencia %}
+                                {{ movimiento.referencia }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.observacion %}
+                                {{ movimiento.observacion }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8">No se encontraron movimientos con los filtros aplicados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

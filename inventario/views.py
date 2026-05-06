@@ -6,7 +6,7 @@ from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import InsumoForm, CompraInsumoForm, DetalleCompraInsumoFormSet
-from .models import Insumo, CompraInsumo
+from .models import Insumo, CompraInsumo, MovimientoInventario
 
 @staff_member_required
 def lista_insumos(request):
@@ -192,3 +192,54 @@ def editar_insumo(request, pk):
     }
 
     return render(request, "inventario/form_insumo.html", contexto)
+
+@staff_member_required
+def lista_movimientos(request):
+    busqueda = request.GET.get("q", "").strip()
+    tipo = request.GET.get("tipo", "").strip()
+    origen = request.GET.get("origen", "").strip()
+
+    movimientos = (
+        MovimientoInventario.objects
+        .select_related("insumo")
+        .all()
+        .order_by("-fecha", "-id")
+    )
+
+    if busqueda:
+        movimientos = movimientos.filter(insumo__nombre__icontains=busqueda)
+
+    if tipo:
+        movimientos = movimientos.filter(tipo_movimiento=tipo)
+
+    if origen:
+        movimientos = movimientos.filter(origen=origen)
+
+    total_movimientos = MovimientoInventario.objects.count()
+    total_entradas = MovimientoInventario.objects.filter(tipo_movimiento="ENTRADA").count()
+    total_salidas = MovimientoInventario.objects.filter(tipo_movimiento="SALIDA").count()
+
+    valor_movimientos_filtrados = Decimal("0")
+
+    for movimiento in movimientos:
+        cantidad = movimiento.cantidad or Decimal("0")
+        costo = movimiento.costo_unitario or Decimal("0")
+        valor_movimientos_filtrados += cantidad * costo
+
+    tipos_movimiento = MovimientoInventario._meta.get_field("tipo_movimiento").choices
+    origenes_movimiento = MovimientoInventario._meta.get_field("origen").choices
+
+    contexto = {
+        "movimientos": movimientos,
+        "busqueda": busqueda,
+        "tipo_seleccionado": tipo,
+        "origen_seleccionado": origen,
+        "total_movimientos": total_movimientos,
+        "total_entradas": total_entradas,
+        "total_salidas": total_salidas,
+        "valor_movimientos_filtrados": valor_movimientos_filtrados,
+        "tipos_movimiento": tipos_movimiento,
+        "origenes_movimiento": origenes_movimiento,
+    }
+
+    return render(request, "inventario/lista_movimientos.html", contexto)

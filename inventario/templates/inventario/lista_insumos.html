@@ -2,8 +2,9 @@
 {% load dashboard_filters %}
 
 {% block title %}Inventario | Pasky Home{% endblock %}
-{% block page_title %}Inventario de insumos{% endblock %}
-{% block page_subtitle %}Control de materiales, stock crítico y valor estimado del inventario{% endblock %}
+{% block page_title %}Inventario{% endblock %}
+{% block page_subtitle %}Control de materias primas, insumos, materiales, stock crítico y valor estimado del negocio{% endblock %}
+
 
 {% block content %}
 <div class="content-card">
@@ -12,7 +13,7 @@
         <a href="/inventario/crear/" class="btn btn-primary">+ Crear insumo</a>
         <a href="/compras/crear/" class="btn btn-secondary">+ Registrar compra</a>
         <a href="/compras/" class="btn btn-soft">Ver compras</a>
-        <a href="/admin/inventario/movimientoinventario/" class="btn btn-soft">Ver movimientos</a>
+        <a href="/inventario/movimientos/" class="btn btn-soft">Ver movimientos</a>
     </div>
 
     <div style="display:grid; grid-template-columns:repeat(3, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
