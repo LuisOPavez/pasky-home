@@ -243,3 +243,76 @@ def lista_movimientos(request):
     }
 
     return render(request, "inventario/lista_movimientos.html", contexto)
+
+@staff_member_required
+def editar_compra(request, pk):
+    compra = get_object_or_404(CompraInsumo, pk=pk)
+    mensaje_error = None
+
+    if request.method == "POST":
+        if compra.stock_actualizado:
+            mensaje_error = (
+                "Esta compra ya fue ingresada al inventario. "
+                "Por seguridad, no se deben modificar cantidades ni costos desde esta vista, "
+                "porque podría descuadrar el stock y el costo promedio."
+            )
+            form = CompraInsumoForm(instance=compra)
+            formset = DetalleCompraInsumoFormSet(instance=compra)
+        else:
+            form = CompraInsumoForm(request.POST, instance=compra)
+            formset = DetalleCompraInsumoFormSet(request.POST, instance=compra)
+
+            if form.is_valid() and formset.is_valid():
+                try:
+                    with transaction.atomic():
+                        compra = form.save()
+                        formset.save()
+
+                        if "registrar_stock" in request.POST:
+                            compra.registrar_entrada_inventario()
+
+                    return redirect("/compras/")
+
+                except ValueError as error:
+                    mensaje_error = str(error)
+            else:
+                mensaje_error = "Revisa los datos ingresados en la compra y sus detalles."
+    else:
+        form = CompraInsumoForm(instance=compra)
+        formset = DetalleCompraInsumoFormSet(instance=compra)
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "compra": compra,
+        "titulo": f"Editar compra #{compra.id}",
+        "subtitulo": "Actualiza una compra pendiente o revisa sus datos registrados",
+        "boton": "Guardar cambios",
+        "cancelar_url": "/compras/",
+        "admin_url": "/admin/inventario/comprainsumo/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "inventario/form_compra.html", contexto)
+
+
+@staff_member_required
+def registrar_stock_compra(request, pk):
+    compra = get_object_or_404(CompraInsumo, pk=pk)
+
+    if request.method != "POST":
+        return redirect("/compras/")
+
+    try:
+        compra.registrar_entrada_inventario()
+        messages.success(
+            request,
+            f"Compra #{compra.id} ingresada correctamente al inventario."
+        )
+    except ValueError as error:
+        messages.error(
+            request,
+            f"Compra #{compra.id}: {error}"
+        )
+
+    return redirect("/compras/")

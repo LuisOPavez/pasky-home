@@ -10,9 +10,9 @@
 
     <div class="page-actions" style="margin-bottom: 22px;">
         <a href="/compras/crear/" class="btn btn-primary">+ Registrar compra</a>
-        <a href="/admin/inventario/comprainsumo/" class="btn btn-secondary">Ingresar compra al stock</a>
+        <a href="/compras/?estado=pendientes" class="btn btn-secondary">Ver pendientes de stock</a>
         <a href="/inventario/" class="btn btn-soft">Ver inventario</a>
-        <a href="/admin/inventario/movimientoinventario/" class="btn btn-soft">Ver movimientos</a>
+        <a href="/inventario/movimientos/" class="btn btn-soft">Ver movimientos</a>
     </div>
 
     <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
@@ -125,9 +125,20 @@
                         </td>
 
                         <td>
-                            <a href="/admin/inventario/comprainsumo/{{ compra.id }}/change/" class="btn btn-soft">
-                                Ver / editar
-                            </a>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <a href="/compras/{{ compra.id }}/editar/" class="btn btn-soft">
+                                    Ver / editar
+                                </a>
+
+                                {% if not compra.stock_actualizado %}
+                                    <form method="post" action="/compras/{{ compra.id }}/registrar-stock/" style="margin:0;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-secondary">
+                                            Ingresar stock
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                 {% empty %}

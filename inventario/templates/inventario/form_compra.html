@@ -14,6 +14,17 @@
         </div>
     {% endif %}
 
+    {% if compra and compra.stock_actualizado %}
+        <div class="content-card" style="border:1px solid var(--ph-gold); margin-bottom:18px; background:#fff8f3;">
+            <strong style="color:var(--ph-gold);">Compra ya ingresada al inventario</strong>
+            <p style="margin-bottom:0; color:var(--ph-text-soft);">
+                Esta compra ya actualizó el stock y el costo promedio de los insumos.
+                Por seguridad, no modifiques cantidades ni costos desde esta vista.
+                Si necesitas corregir inventario, lo ideal será crear más adelante un módulo de ajustes controlados.
+            </p>
+        </div>
+    {% endif %}
+
     <form method="post">
         {% csrf_token %}
 
