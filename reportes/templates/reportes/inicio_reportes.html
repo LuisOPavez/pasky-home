@@ -85,9 +85,125 @@
         </div>
     </div>
 
+    <style>
+        .chart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chart-row {
+            display: grid;
+            grid-template-columns: 180px 1fr 90px;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .chart-label {
+            font-weight: 700;
+            color: var(--ph-text);
+        }
+
+        .chart-track {
+            width: 100%;
+            height: 18px;
+            background: #f6eee7;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(201, 161, 91, 0.16);
+        }
+
+        .chart-bar {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--ph-pink-main), var(--ph-pink-strong));
+        }
+
+        .chart-bar-gold {
+            background: linear-gradient(135deg, var(--ph-gold-soft), var(--ph-gold));
+        }
+
+        .chart-bar-sage {
+            background: linear-gradient(135deg, #b8c4a1, var(--ph-sage));
+        }
+
+        .chart-value {
+            text-align: right;
+            font-weight: 700;
+            color: var(--ph-text-soft);
+        }
+
+        @media (max-width: 900px) {
+            .chart-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .chart-value {
+                text-align: left;
+            }
+        }
+    </style>
+
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
         <div class="content-card">
-            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Productos más vendidos</h3>
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Gráfico: productos más vendidos</h3>
+
+            <div class="chart-list">
+                {% for producto in productos_chart %}
+                    <div class="chart-row">
+                        <div class="chart-label">{{ producto.nombre }}</div>
+                        <div class="chart-track">
+                            <div class="chart-bar" style="width:{{ producto.porcentaje }}%;"></div>
+                        </div>
+                        <div class="chart-value">{{ producto.valor }}</div>
+                    </div>
+                {% empty %}
+                    <p>No hay ventas en el periodo.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Gráfico: gastos por categoría</h3>
+
+            <div class="chart-list">
+                {% for gasto in gastos_chart %}
+                    <div class="chart-row">
+                        <div class="chart-label">{{ gasto.nombre }}</div>
+                        <div class="chart-track">
+                            <div class="chart-bar chart-bar-gold" style="width:{{ gasto.porcentaje }}%;"></div>
+                        </div>
+                        <div class="chart-value">{{ gasto.valor|clp }}</div>
+                    </div>
+                {% empty %}
+                    <p>No hay gastos en el periodo.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="content-card" style="margin-bottom:24px;">
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Gráfico: insumos más consumidos</h3>
+
+        <div class="chart-list">
+            {% for insumo in insumos_chart %}
+                <div class="chart-row">
+                    <div class="chart-label">{{ insumo.nombre }}</div>
+                    <div class="chart-track">
+                        <div class="chart-bar chart-bar-sage" style="width:{{ insumo.porcentaje }}%;"></div>
+                    </div>
+                    <div class="chart-value">{{ insumo.valor }}</div>
+                </div>
+            {% empty %}
+                <p>No hay consumos en el periodo.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Tabla: productos más vendidos</h3>
 
             <div class="table-wrap">
                 <table class="table-pasky">
@@ -114,7 +230,7 @@
         </div>
 
         <div class="content-card">
-            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Insumos más consumidos</h3>
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Tabla: insumos más consumidos</h3>
 
             <div class="table-wrap">
                 <table class="table-pasky">
@@ -154,10 +270,10 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for gasto in gastos_por_categoria %}
+                        {% for gasto in gastos_chart %}
                             <tr>
-                                <td>{{ gasto.categoria }}</td>
-                                <td>{{ gasto.total|clp }}</td>
+                                <td>{{ gasto.nombre }}</td>
+                                <td>{{ gasto.valor|clp }}</td>
                             </tr>
                         {% empty %}
                             <tr>

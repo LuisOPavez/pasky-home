@@ -10,6 +10,16 @@ from inventario.models import Insumo, MovimientoInventario
 from ventas.models import Pedido, DetallePedido
 
 
+def calcular_porcentaje(valor, maximo):
+    if not maximo:
+        return 0
+
+    try:
+        return int((Decimal(valor or 0) / Decimal(maximo)) * Decimal("100"))
+    except Exception:
+        return 0
+
+
 @staff_member_required
 def inicio_reportes(request):
     hoy = timezone.localdate()
@@ -48,31 +58,77 @@ def inicio_reportes(request):
     )
 
     utilidad_estimada = ganancia_periodo - gastos_total
-
     total_pedidos = pedidos_periodo.count()
 
-    productos_mas_vendidos = (
+    productos_mas_vendidos = list(
         DetallePedido.objects
-        .filter(pedido__fecha__date__gte=fecha_inicio, pedido__fecha__date__lte=fecha_fin)
+        .filter(
+            pedido__fecha__date__gte=fecha_inicio,
+            pedido__fecha__date__lte=fecha_fin,
+        )
         .values("producto__nombre")
         .annotate(total_vendido=Sum("cantidad"))
         .order_by("-total_vendido")[:10]
     )
 
-    gastos_por_categoria = (
+    gastos_por_categoria = list(
         gastos_periodo
         .values("categoria")
         .annotate(total=Sum("monto"))
         .order_by("-total")
     )
 
-    insumos_mas_consumidos = (
+    insumos_mas_consumidos = list(
         movimientos_periodo
         .filter(tipo_movimiento="SALIDA")
         .values("insumo__nombre")
         .annotate(total_consumido=Sum("cantidad"))
         .order_by("-total_consumido")[:10]
     )
+
+    max_producto = max(
+        [item["total_vendido"] or 0 for item in productos_mas_vendidos],
+        default=0,
+    )
+
+    max_gasto = max(
+        [item["total"] or Decimal("0") for item in gastos_por_categoria],
+        default=Decimal("0"),
+    )
+
+    max_insumo = max(
+        [item["total_consumido"] or Decimal("0") for item in insumos_mas_consumidos],
+        default=Decimal("0"),
+    )
+
+    productos_chart = []
+    for item in productos_mas_vendidos:
+        productos_chart.append({
+            "nombre": item["producto__nombre"],
+            "valor": item["total_vendido"] or 0,
+            "porcentaje": calcular_porcentaje(item["total_vendido"], max_producto),
+        })
+
+    categorias_dict = dict(GastoNegocio.CATEGORIAS)
+
+    gastos_chart = []
+    for item in gastos_por_categoria:
+        categoria_codigo = item["categoria"]
+        categoria_nombre = categorias_dict.get(categoria_codigo, categoria_codigo)
+
+        gastos_chart.append({
+            "nombre": categoria_nombre,
+            "valor": item["total"] or Decimal("0"),
+            "porcentaje": calcular_porcentaje(item["total"], max_gasto),
+        })
+
+    insumos_chart = []
+    for item in insumos_mas_consumidos:
+        insumos_chart.append({
+            "nombre": item["insumo__nombre"],
+            "valor": item["total_consumido"] or Decimal("0"),
+            "porcentaje": calcular_porcentaje(item["total_consumido"], max_insumo),
+        })
 
     entradas_inventario = (
         movimientos_periodo
@@ -116,6 +172,9 @@ def inicio_reportes(request):
         "productos_mas_vendidos": productos_mas_vendidos,
         "gastos_por_categoria": gastos_por_categoria,
         "insumos_mas_consumidos": insumos_mas_consumidos,
+        "productos_chart": productos_chart,
+        "gastos_chart": gastos_chart,
+        "insumos_chart": insumos_chart,
         "entradas_inventario": entradas_inventario,
         "salidas_inventario": salidas_inventario,
         "stock_critico": stock_critico,
