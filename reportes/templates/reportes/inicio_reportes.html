@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load dashboard_filters %}
+
+{% block title %}Reportes | Pasky Home{% endblock %}
+{% block page_title %}Reportes internos{% endblock %}
+{% block page_subtitle %}Resumen de ventas, gastos, utilidad, productos e inventario{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <form method="get" class="content-card" style="margin-bottom:24px; padding:18px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="fecha_inicio">Fecha inicio</label>
+                <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+            </div>
+
+            <div class="form-group">
+                <label for="fecha_fin">Fecha fin</label>
+                <input type="date" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+            </div>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Actualizar reporte</button>
+            <a href="/reportes/" class="btn btn-soft">Limpiar filtros</a>
+            <a href="/dashboard/" class="btn btn-soft">Volver al dashboard</a>
+        </div>
+    </form>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Ventas periodo</strong>
+            <div style="font-size:28px; color:var(--ph-pink-strong); font-weight:700; margin-top:8px;">
+                {{ ventas_periodo|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Ganancia estimada</strong>
+            <div style="font-size:28px; color:var(--ph-sage); font-weight:700; margin-top:8px;">
+                {{ ganancia_periodo|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Gastos periodo</strong>
+            <div style="font-size:28px; color:var(--ph-gold); font-weight:700; margin-top:8px;">
+                {{ gastos_total|clp }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Utilidad estimada</strong>
+            <div style="font-size:28px; color:{% if utilidad_estimada < 0 %}var(--ph-danger){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ utilidad_estimada|clp }}
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:18px; margin-bottom:24px;">
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Pedidos periodo</strong>
+            <div style="font-size:26px; font-weight:700; margin-top:8px;">{{ total_pedidos }}</div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Pedidos pendientes</strong>
+            <div style="font-size:26px; color:var(--ph-gold); font-weight:700; margin-top:8px;">{{ pedidos_pendientes }}</div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Pedidos sin stock descontado</strong>
+            <div style="font-size:26px; color:{% if pedidos_sin_stock > 0 %}var(--ph-danger){% else %}var(--ph-success){% endif %}; font-weight:700; margin-top:8px;">
+                {{ pedidos_sin_stock }}
+            </div>
+        </div>
+
+        <div class="content-card" style="padding:18px;">
+            <strong style="display:block; color:var(--ph-text-soft); font-size:14px;">Movimientos inventario</strong>
+            <div style="font-size:20px; margin-top:8px;">
+                <span class="badge badge-success">Entradas: {{ entradas_inventario }}</span>
+                <span class="badge badge-danger">Salidas: {{ salidas_inventario }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Productos más vendidos</h3>
+
+            <div class="table-wrap">
+                <table class="table-pasky">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for producto in productos_mas_vendidos %}
+                            <tr>
+                                <td>{{ producto.producto__nombre }}</td>
+                                <td>{{ producto.total_vendido }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2">No hay ventas en el periodo.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Insumos más consumidos</h3>
+
+            <div class="table-wrap">
+                <table class="table-pasky">
+                    <thead>
+                        <tr>
+                            <th>Insumo</th>
+                            <th>Cantidad consumida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for insumo in insumos_mas_consumidos %}
+                            <tr>
+                                <td>{{ insumo.insumo__nombre }}</td>
+                                <td>{{ insumo.total_consumido }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2">No hay consumos en el periodo.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Gastos por categoría</h3>
+
+            <div class="table-wrap">
+                <table class="table-pasky">
+                    <thead>
+                        <tr>
+                            <th>Categoría</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for gasto in gastos_por_categoria %}
+                            <tr>
+                                <td>{{ gasto.categoria }}</td>
+                                <td>{{ gasto.total|clp }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2">No hay gastos en el periodo.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Stock crítico</h3>
+
+            <div class="table-wrap">
+                <table class="table-pasky">
+                    <thead>
+                        <tr>
+                            <th>Insumo</th>
+                            <th>Stock actual</th>
+                            <th>Stock mínimo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for insumo in stock_critico %}
+                            <tr>
+                                <td>{{ insumo.nombre }}</td>
+                                <td><span class="badge badge-danger">{{ insumo.stock_actual }}</span></td>
+                                <td>{{ insumo.stock_minimo }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3">No hay stock crítico.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

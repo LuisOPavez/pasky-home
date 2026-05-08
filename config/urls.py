@@ -38,6 +38,7 @@ urlpatterns = [
     path("clientes/<int:pk>/editar/", editar_cliente, name="editar_cliente"),
     path("compras/<int:pk>/editar/", editar_compra, name="editar_compra"),
     path("compras/<int:pk>/registrar-stock/", registrar_stock_compra, name="registrar_stock_compra"),
+    path("reportes/", include("reportes.urls")),
 ]
 
 if settings.DEBUG:

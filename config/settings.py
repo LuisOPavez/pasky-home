@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'finanzas',
     'ventas',
     'dashboard',
+    'reportes',
     
 ]
 
