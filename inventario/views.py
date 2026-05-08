@@ -4,6 +4,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
 
 from .forms import InsumoForm, CompraInsumoForm, DetalleCompraInsumoFormSet
 from .models import Insumo, CompraInsumo, MovimientoInventario
@@ -308,6 +309,29 @@ def registrar_stock_compra(request, pk):
         messages.success(
             request,
             f"Compra #{compra.id} ingresada correctamente al inventario."
+        )
+    except ValueError as error:
+        messages.error(
+            request,
+            f"Compra #{compra.id}: {error}"
+        )
+
+    return redirect("/compras/")
+
+@staff_member_required
+def reversar_stock_compra(request, pk):
+    compra = get_object_or_404(CompraInsumo, pk=pk)
+
+    if request.method != "POST":
+        return redirect("/compras/")
+
+    try:
+        compra.reversar_entrada_inventario(
+            motivo=f"Reversa visual de compra #{compra.id}"
+        )
+        messages.success(
+            request,
+            f"Compra #{compra.id} reversada correctamente. El stock fue descontado y el costo promedio recalculado."
         )
     except ValueError as error:
         messages.error(

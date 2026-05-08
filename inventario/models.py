@@ -46,6 +46,20 @@ class CompraInsumo(models.Model):
         default=False,
         help_text="Indica si esta compra ya fue ingresada al stock."
     )
+    stock_reversado = models.BooleanField(
+        default=False,
+        help_text="Indica si el ingreso de stock de esta compra fue reversado."
+    )
+
+    fecha_reversa = models.DateTimeField(
+        blank=True,
+        null=True
+    )
+
+    motivo_reversa = models.TextField(
+        blank=True,
+        null=True
+    )
 
     creado = models.DateTimeField(auto_now_add=True)
 
@@ -132,6 +146,69 @@ class CompraInsumo(models.Model):
 
             self.stock_actualizado = True
             self.save(update_fields=["stock_actualizado"])
+            
+    def reversar_entrada_inventario(self, motivo="Reversa manual de compra"):
+        if not self.stock_actualizado:
+            raise ValueError("Esta compra aún no fue ingresada al inventario.")
+
+        if self.stock_reversado:
+            raise ValueError("Esta compra ya fue reversada anteriormente.")
+
+        if not self.detalles.exists():
+            raise ValueError("La compra no tiene detalles para reversar.")
+
+        with transaction.atomic():
+            for detalle in self.detalles.select_related("insumo").all():
+                insumo = detalle.insumo
+
+                stock_actual = insumo.stock_actual or Decimal("0")
+                costo_promedio_actual = insumo.costo_promedio or Decimal("0")
+
+                cantidad_reversa = detalle.cantidad or Decimal("0")
+                costo_unitario_compra = detalle.costo_unitario or Decimal("0")
+
+                if stock_actual < cantidad_reversa:
+                    raise ValueError(
+                        f"No se puede reversar '{insumo.nombre}'. "
+                        f"Stock actual: {stock_actual}. "
+                        f"Cantidad a reversar: {cantidad_reversa}."
+                    )
+
+                valor_actual = stock_actual * costo_promedio_actual
+                valor_reversa = cantidad_reversa * costo_unitario_compra
+
+                nuevo_stock = stock_actual - cantidad_reversa
+                nuevo_valor = valor_actual - valor_reversa
+
+                if nuevo_valor < 0:
+                    raise ValueError(
+                        f"No se puede recalcular el costo de '{insumo.nombre}' "
+                        f"porque el valor reversado supera el valor actual del inventario."
+                    )
+
+                if nuevo_stock > 0:
+                    nuevo_costo_promedio = nuevo_valor / nuevo_stock
+                else:
+                    nuevo_costo_promedio = Decimal("0")
+
+                insumo.stock_actual = nuevo_stock
+                insumo.costo_promedio = nuevo_costo_promedio
+                insumo.save(update_fields=["stock_actual", "costo_promedio", "actualizado"])
+
+                MovimientoInventario.objects.create(
+                    insumo=insumo,
+                    tipo_movimiento="SALIDA",
+                    origen="AJUSTE",
+                    cantidad=cantidad_reversa,
+                    costo_unitario=costo_unitario_compra,
+                    referencia=f"Reversa compra de insumo #{self.id}",
+                    observacion=motivo,
+                )
+
+            self.stock_reversado = True
+            self.fecha_reversa = timezone.now()
+            self.motivo_reversa = motivo
+            self.save(update_fields=["stock_reversado", "fecha_reversa", "motivo_reversa"])            
 
 
 class DetalleCompraInsumo(models.Model):

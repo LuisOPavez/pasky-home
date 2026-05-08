@@ -20,7 +20,13 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.shortcuts import redirect
 
-from inventario.views import lista_compras, crear_compra, editar_compra, registrar_stock_compra
+from inventario.views import (
+    lista_compras,
+    crear_compra,
+    editar_compra,
+    registrar_stock_compra,
+    reversar_stock_compra,
+)
 from ventas.views import lista_clientes, crear_cliente, editar_cliente
 
 urlpatterns = [
@@ -39,6 +45,7 @@ urlpatterns = [
     path("compras/<int:pk>/editar/", editar_compra, name="editar_compra"),
     path("compras/<int:pk>/registrar-stock/", registrar_stock_compra, name="registrar_stock_compra"),
     path("reportes/", include("reportes.urls")),
+    path("compras/<int:pk>/reversar-stock/", reversar_stock_compra, name="reversar_stock_compra"),
 ]
 
 if settings.DEBUG:

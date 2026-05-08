@@ -109,7 +109,9 @@
                         <td>{{ compra.total_compra|clp }}</td>
 
                         <td>
-                            {% if compra.stock_actualizado %}
+                            {% if compra.stock_reversado %}
+                                <span class="badge badge-danger">Reversada</span>
+                            {% elif compra.stock_actualizado %}
                                 <span class="badge badge-success">Ingresada al stock</span>
                             {% else %}
                                 <span class="badge badge-danger">Pendiente</span>
@@ -135,6 +137,19 @@
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-secondary">
                                             Ingresar stock
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                                {% if compra.stock_actualizado and not compra.stock_reversado %}
+                                    <form method="post" action="/compras/{{ compra.id }}/reversar-stock/" style="margin:0;">
+                                        {% csrf_token %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-soft"
+                                            onclick="return confirm('¿Seguro que deseas reversar esta compra? Esta acción descontará el stock ingresado y recalculará el costo promedio.')"
+                                        >
+                                            Reversar stock
                                         </button>
                                     </form>
                                 {% endif %}
