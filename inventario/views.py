@@ -1,13 +1,23 @@
-from decimal import Decimal
-
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
-from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
-from django.contrib import messages
 
 from .forms import InsumoForm, CompraInsumoForm, DetalleCompraInsumoFormSet
-from .models import Insumo, CompraInsumo, MovimientoInventario
+from .models import Insumo, CompraInsumo
+from .services import registrar_entrada_compra, reversar_entrada_compra
+from .selectors import (
+    obtener_insumos_filtrados,
+    obtener_categorias_insumos,
+    obtener_resumen_inventario,
+    obtener_compras_filtradas,
+    obtener_resumen_compras,
+    obtener_ultimas_compras,
+    obtener_movimientos_filtrados,
+    obtener_resumen_movimientos,
+    obtener_choices_movimientos,
+)
+
 
 @staff_member_required
 def lista_insumos(request):
@@ -15,96 +25,25 @@ def lista_insumos(request):
     categoria = request.GET.get("categoria", "").strip()
     estado = request.GET.get("estado", "").strip()
 
-    insumos = Insumo.objects.all().order_by("nombre")
-
-    if busqueda:
-        insumos = insumos.filter(nombre__icontains=busqueda)
-
-    if categoria:
-        insumos = insumos.filter(categoria=categoria)
-
-    if estado == "critico":
-        insumos = insumos.filter(stock_actual__lte=F("stock_minimo"))
-    elif estado == "activo":
-        insumos = insumos.filter(activo=True)
-    elif estado == "inactivo":
-        insumos = insumos.filter(activo=False)
-
-    categorias = (
-        Insumo.objects
-        .exclude(categoria__isnull=True)
-        .exclude(categoria="")
-        .values_list("categoria", flat=True)
-        .distinct()
-        .order_by("categoria")
+    insumos = obtener_insumos_filtrados(
+        busqueda=busqueda,
+        categoria=categoria,
+        estado=estado,
     )
 
-    total_insumos = Insumo.objects.count()
-
-    insumos_criticos = (
-        Insumo.objects
-        .filter(activo=True, stock_actual__lte=F("stock_minimo"))
-        .count()
-    )
-
-    valor_inventario = Decimal("0")
-
-    for insumo in Insumo.objects.filter(activo=True):
-        stock = insumo.stock_actual or Decimal("0")
-        costo = insumo.costo_promedio or Decimal("0")
-        valor_inventario += stock * costo
+    resumen = obtener_resumen_inventario()
 
     contexto = {
         "insumos": insumos,
         "busqueda": busqueda,
         "categoria_seleccionada": categoria,
         "estado_seleccionado": estado,
-        "categorias": categorias,
-        "total_insumos": total_insumos,
-        "insumos_criticos": insumos_criticos,
-        "valor_inventario": valor_inventario,
+        "categorias": obtener_categorias_insumos(),
+        **resumen,
     }
 
     return render(request, "inventario/lista_insumos.html", contexto)
 
-@staff_member_required
-def lista_compras(request):
-    busqueda = request.GET.get("q", "").strip()
-    estado = request.GET.get("estado", "").strip()
-
-    compras = CompraInsumo.objects.all().order_by("-fecha", "-id")
-
-    if busqueda:
-        compras = compras.filter(proveedor__icontains=busqueda)
-
-    if estado == "actualizadas":
-        compras = compras.filter(stock_actualizado=True)
-    elif estado == "pendientes":
-        compras = compras.filter(stock_actualizado=False)
-
-    total_compras = CompraInsumo.objects.count()
-    compras_pendientes = CompraInsumo.objects.filter(stock_actualizado=False).count()
-    compras_actualizadas = CompraInsumo.objects.filter(stock_actualizado=True).count()
-
-    total_comprado = Decimal("0")
-
-    for compra in compras:
-        total_comprado += compra.total_compra
-
-    ultimas_compras = CompraInsumo.objects.order_by("-fecha", "-id")[:8]
-
-    contexto = {
-        "compras": compras,
-        "busqueda": busqueda,
-        "estado_seleccionado": estado,
-        "total_compras": total_compras,
-        "compras_pendientes": compras_pendientes,
-        "compras_actualizadas": compras_actualizadas,
-        "total_comprado": total_comprado,
-        "ultimas_compras": ultimas_compras,
-    }
-
-    return render(request, "inventario/lista_compras.html", contexto)
 
 @staff_member_required
 def crear_insumo(request):
@@ -123,51 +62,10 @@ def crear_insumo(request):
         "subtitulo": "Registra materiales como cera, aromas, colorantes, mechas, bolsas, cajas o tarjetas",
         "boton": "Guardar insumo",
         "cancelar_url": "/inventario/",
-        "admin_url": "/admin/inventario/insumo/",
     }
 
     return render(request, "inventario/form_insumo.html", contexto)
 
-@staff_member_required
-def crear_compra(request):
-    mensaje_error = None
-
-    if request.method == "POST":
-        form = CompraInsumoForm(request.POST)
-        formset = DetalleCompraInsumoFormSet(request.POST)
-
-        if form.is_valid() and formset.is_valid():
-            try:
-                with transaction.atomic():
-                    compra = form.save()
-                    formset.instance = compra
-                    formset.save()
-
-                    if "registrar_stock" in request.POST:
-                        compra.registrar_entrada_inventario()
-
-                return redirect("/compras/")
-
-            except ValueError as error:
-                mensaje_error = str(error)
-        else:
-            mensaje_error = "Revisa los datos ingresados en la compra y sus detalles."
-    else:
-        form = CompraInsumoForm()
-        formset = DetalleCompraInsumoFormSet()
-
-    contexto = {
-        "form": form,
-        "formset": formset,
-        "titulo": "Registrar compra de insumos",
-        "subtitulo": "Registra compras de cera, aromas, colorantes, mechas, bolsas, cajas y otros materiales",
-        "boton": "Guardar compra",
-        "cancelar_url": "/compras/",
-        "admin_url": "/admin/inventario/comprainsumo/",
-        "mensaje_error": mensaje_error,
-    }
-
-    return render(request, "inventario/form_compra.html", contexto)
 
 @staff_member_required
 def editar_insumo(request, pk):
@@ -189,61 +87,74 @@ def editar_insumo(request, pk):
         "subtitulo": f"Actualiza los datos de {insumo.nombre}",
         "boton": "Guardar cambios",
         "cancelar_url": "/inventario/",
-        "admin_url": "/admin/inventario/insumo/",
     }
 
     return render(request, "inventario/form_insumo.html", contexto)
 
-@staff_member_required
-def lista_movimientos(request):
-    busqueda = request.GET.get("q", "").strip()
-    tipo = request.GET.get("tipo", "").strip()
-    origen = request.GET.get("origen", "").strip()
 
-    movimientos = (
-        MovimientoInventario.objects
-        .select_related("insumo")
-        .all()
-        .order_by("-fecha", "-id")
+@staff_member_required
+def lista_compras(request):
+    busqueda = request.GET.get("q", "").strip()
+    estado = request.GET.get("estado", "").strip()
+
+    compras = obtener_compras_filtradas(
+        busqueda=busqueda,
+        estado=estado,
     )
 
-    if busqueda:
-        movimientos = movimientos.filter(insumo__nombre__icontains=busqueda)
-
-    if tipo:
-        movimientos = movimientos.filter(tipo_movimiento=tipo)
-
-    if origen:
-        movimientos = movimientos.filter(origen=origen)
-
-    total_movimientos = MovimientoInventario.objects.count()
-    total_entradas = MovimientoInventario.objects.filter(tipo_movimiento="ENTRADA").count()
-    total_salidas = MovimientoInventario.objects.filter(tipo_movimiento="SALIDA").count()
-
-    valor_movimientos_filtrados = Decimal("0")
-
-    for movimiento in movimientos:
-        cantidad = movimiento.cantidad or Decimal("0")
-        costo = movimiento.costo_unitario or Decimal("0")
-        valor_movimientos_filtrados += cantidad * costo
-
-    tipos_movimiento = MovimientoInventario._meta.get_field("tipo_movimiento").choices
-    origenes_movimiento = MovimientoInventario._meta.get_field("origen").choices
+    resumen = obtener_resumen_compras(compras=compras)
 
     contexto = {
-        "movimientos": movimientos,
+        "compras": compras,
         "busqueda": busqueda,
-        "tipo_seleccionado": tipo,
-        "origen_seleccionado": origen,
-        "total_movimientos": total_movimientos,
-        "total_entradas": total_entradas,
-        "total_salidas": total_salidas,
-        "valor_movimientos_filtrados": valor_movimientos_filtrados,
-        "tipos_movimiento": tipos_movimiento,
-        "origenes_movimiento": origenes_movimiento,
+        "estado_seleccionado": estado,
+        "ultimas_compras": obtener_ultimas_compras(),
+        **resumen,
     }
 
-    return render(request, "inventario/lista_movimientos.html", contexto)
+    return render(request, "inventario/lista_compras.html", contexto)
+
+
+@staff_member_required
+def crear_compra(request):
+    mensaje_error = None
+
+    if request.method == "POST":
+        form = CompraInsumoForm(request.POST)
+        formset = DetalleCompraInsumoFormSet(request.POST)
+
+        if form.is_valid() and formset.is_valid():
+            try:
+                with transaction.atomic():
+                    compra = form.save()
+                    formset.instance = compra
+                    formset.save()
+
+                    if "registrar_stock" in request.POST:
+                        registrar_entrada_compra(compra)
+
+                return redirect("/compras/")
+
+            except ValueError as error:
+                mensaje_error = str(error)
+        else:
+            mensaje_error = "Revisa los datos ingresados en la compra y sus detalles."
+    else:
+        form = CompraInsumoForm()
+        formset = DetalleCompraInsumoFormSet()
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "titulo": "Registrar compra de insumos",
+        "subtitulo": "Registra compras de cera, aromas, colorantes, mechas, bolsas, cajas y otros materiales",
+        "boton": "Guardar compra",
+        "cancelar_url": "/compras/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "inventario/form_compra.html", contexto)
+
 
 @staff_member_required
 def editar_compra(request, pk):
@@ -270,7 +181,7 @@ def editar_compra(request, pk):
                         formset.save()
 
                         if "registrar_stock" in request.POST:
-                            compra.registrar_entrada_inventario()
+                            registrar_entrada_compra(compra)
 
                     return redirect("/compras/")
 
@@ -290,7 +201,6 @@ def editar_compra(request, pk):
         "subtitulo": "Actualiza una compra pendiente o revisa sus datos registrados",
         "boton": "Guardar cambios",
         "cancelar_url": "/compras/",
-        "admin_url": "/admin/inventario/comprainsumo/",
         "mensaje_error": mensaje_error,
     }
 
@@ -305,7 +215,7 @@ def registrar_stock_compra(request, pk):
         return redirect("/compras/")
 
     try:
-        compra.registrar_entrada_inventario()
+        registrar_entrada_compra(compra)
         messages.success(
             request,
             f"Compra #{compra.id} ingresada correctamente al inventario."
@@ -318,6 +228,7 @@ def registrar_stock_compra(request, pk):
 
     return redirect("/compras/")
 
+
 @staff_member_required
 def reversar_stock_compra(request, pk):
     compra = get_object_or_404(CompraInsumo, pk=pk)
@@ -326,7 +237,8 @@ def reversar_stock_compra(request, pk):
         return redirect("/compras/")
 
     try:
-        compra.reversar_entrada_inventario(
+        reversar_entrada_compra(
+            compra,
             motivo=f"Reversa visual de compra #{compra.id}"
         )
         messages.success(
@@ -340,3 +252,30 @@ def reversar_stock_compra(request, pk):
         )
 
     return redirect("/compras/")
+
+
+@staff_member_required
+def lista_movimientos(request):
+    busqueda = request.GET.get("q", "").strip()
+    tipo = request.GET.get("tipo", "").strip()
+    origen = request.GET.get("origen", "").strip()
+
+    movimientos = obtener_movimientos_filtrados(
+        busqueda=busqueda,
+        tipo=tipo,
+        origen=origen,
+    )
+
+    resumen = obtener_resumen_movimientos(movimientos=movimientos)
+    choices = obtener_choices_movimientos()
+
+    contexto = {
+        "movimientos": movimientos,
+        "busqueda": busqueda,
+        "tipo_seleccionado": tipo,
+        "origen_seleccionado": origen,
+        **resumen,
+        **choices,
+    }
+
+    return render(request, "inventario/lista_movimientos.html", contexto)

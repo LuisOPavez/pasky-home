@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import lista_insumos, crear_insumo, editar_insumo,  lista_movimientos
+from .views import lista_insumos, crear_insumo, editar_insumo, lista_movimientos
 
 app_name = "inventario"
 
