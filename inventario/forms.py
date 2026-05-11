@@ -31,6 +31,6 @@ DetalleCompraInsumoFormSet = inlineformset_factory(
     CompraInsumo,
     DetalleCompraInsumo,
     form=DetalleCompraInsumoForm,
-    extra=3,
+    extra=10,
     can_delete=True,
 )

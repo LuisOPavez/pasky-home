@@ -189,6 +189,12 @@ a {
     border: 1px solid rgba(201, 161, 91, 0.18);
 }
 
+.btn-soft:hover {
+    background: #fff;
+    color: var(--ph-pink-strong);
+    transform: translateY(-1px);
+}
+
 .table-wrap {
     overflow-x: auto;
 }
@@ -271,6 +277,14 @@ a {
 .form-group textarea:focus {
     border-color: var(--ph-pink-main);
     box-shadow: 0 0 0 3px rgba(217, 141, 151, 0.12);
+}
+
+.form-group input[type="checkbox"],
+.table-pasky input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--ph-pink-main);
+    cursor: pointer;
 }
 
 .page-actions {

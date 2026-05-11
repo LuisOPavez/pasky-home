@@ -126,7 +126,11 @@
 
                         <td>{{ insumo.costo_promedio|clp }}</td>
 
-                        <td>{{ insumo.stock_actual|floatformat:0 }} x {{ insumo.costo_promedio|clp }}</td>
+                        <td><strong>{{ insumo.stock_actual|multiplicar:insumo.costo_promedio|clp }}</strong>
+                        <br>
+                        <small style="color:var(--ph-text-soft);">
+                            {{ insumo.stock_actual }} x {{ insumo.costo_promedio|clp }}
+                        </small></td>
 
                         <td>
                             {% if not insumo.activo %}
