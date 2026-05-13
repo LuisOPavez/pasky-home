@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.db import models, transaction
+from django.db import models
 from django.utils import timezone
 
 from productos.models import Producto
@@ -149,64 +149,8 @@ class Pedido(models.Model):
         return (self.ganancia_estimada / self.total_pedido) * Decimal("100")
 
     def confirmar_y_descontar_stock(self):
-        if self.stock_descontado:
-            raise ValueError("Este pedido ya descontó stock anteriormente.")
-
-        if not self.detalles.exists():
-            raise ValueError("El pedido no tiene productos para descontar.")
-
-        from inventario.models import MovimientoInventario
-
-        with transaction.atomic():
-            for detalle_pedido in self.detalles.select_related("producto").all():
-                producto = detalle_pedido.producto
-                receta = getattr(producto, "receta", None)
-
-                if not receta:
-                    raise ValueError(
-                        f"El producto '{producto.nombre}' no tiene receta configurada."
-                    )
-
-                for detalle_receta in receta.detalles.select_related("insumo").all():
-                    insumo = detalle_receta.insumo
-                    cantidad_requerida = (
-                        detalle_receta.cantidad_requerida
-                        * Decimal(detalle_pedido.cantidad)
-                    )
-
-                    if insumo.stock_actual < cantidad_requerida:
-                        raise ValueError(
-                            f"Stock insuficiente para '{insumo.nombre}'. "
-                            f"Disponible: {insumo.stock_actual}. "
-                            f"Requerido: {cantidad_requerida}."
-                        )
-
-                    insumo.stock_actual -= cantidad_requerida
-                    insumo.save(update_fields=["stock_actual", "actualizado"])
-
-                    MovimientoInventario.objects.create(
-                        insumo=insumo,
-                        tipo_movimiento="SALIDA",
-                        origen="PEDIDO",
-                        cantidad=cantidad_requerida,
-                        costo_unitario=insumo.costo_promedio,
-                        referencia=f"Pedido #{self.id} - {producto.nombre}",
-                        observacion=(
-                            f"Descuento automático por venta de "
-                            f"{detalle_pedido.cantidad} unidad(es)."
-                        ),
-                    )
-
-            self.estado_pedido = "CONFIRMADO"
-            self.stock_descontado = True
-            self.save(
-                update_fields=[
-                    "estado_pedido",
-                    "stock_descontado",
-                    "actualizado",
-                ]
-            )
-
+        from .services import confirmar_y_descontar_stock_pedido
+        return confirmar_y_descontar_stock_pedido(self)
 
 class DetallePedido(models.Model):
     pedido = models.ForeignKey(
@@ -266,3 +210,39 @@ class DetallePedido(models.Model):
     @property
     def ganancia_estimada(self):
         return self.subtotal - self.costo_total_estimado
+    
+class SeleccionPersonalizacionPedido(models.Model):
+    TIPO_SELECCION = [
+        ("AROMA", "Aroma"),
+        ("COLOR", "Color"),
+    ]
+
+    detalle_pedido = models.ForeignKey(
+        "ventas.DetallePedido",
+        on_delete=models.CASCADE,
+        related_name="selecciones"
+    )
+
+    parte_receta = models.ForeignKey(
+        "produccion.ParteReceta",
+        on_delete=models.PROTECT,
+        related_name="selecciones_pedido"
+    )
+
+    tipo_seleccion = models.CharField(
+        max_length=20,
+        choices=TIPO_SELECCION
+    )
+
+    insumo = models.ForeignKey(
+        "inventario.Insumo",
+        on_delete=models.PROTECT,
+        related_name="selecciones_pedido"
+    )
+
+    class Meta:
+        verbose_name = "Selección de personalización"
+        verbose_name_plural = "Selecciones de personalización"
+
+    def __str__(self):
+        return f"{self.get_tipo_seleccion_display()} - {self.insumo.nombre}"

@@ -11,9 +11,9 @@ class RecetaProducto(models.Model):
         on_delete=models.CASCADE,
         related_name="receta"
     )
-    nombre = models.CharField(max_length=100)
-    tiempo_fabricacion_min = models.PositiveIntegerField(default=0)
-    activo = models.BooleanField(default=True)
+    nombre = models.CharField(max_length=150)
+    activa = models.BooleanField(default=True)
+    observacion = models.TextField(blank=True, null=True)
 
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
@@ -25,48 +25,81 @@ class RecetaProducto(models.Model):
     def __str__(self):
         return f"Receta - {self.producto.nombre}"
 
-    @property
-    def costo_materiales(self):
-        total = Decimal("0")
-        for detalle in self.detalles.all():
-            total += detalle.costo_total
-        return total
 
-    @property
-    def cantidad_fabricable(self):
-        cantidades_posibles = []
-
-        for detalle in self.detalles.all():
-            if detalle.cantidad_requerida > 0:
-                posible = detalle.insumo.stock_actual / detalle.cantidad_requerida
-                cantidades_posibles.append(int(posible))
-
-        if not cantidades_posibles:
-            return 0
-
-        return min(cantidades_posibles)
-
-
-class DetalleRecetaProducto(models.Model):
+class ParteReceta(models.Model):
     receta = models.ForeignKey(
         RecetaProducto,
         on_delete=models.CASCADE,
-        related_name="detalles"
+        related_name="partes"
     )
+    nombre = models.CharField(
+        max_length=150,
+        help_text="Ej: Vela principal, Flor margarita, Flor rosa, Armado del ramo."
+    )
+    cantidad_piezas = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=1,
+        help_text="Cantidad de piezas de esta parte por producto vendido."
+    )
+    orden = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "Parte de receta"
+        verbose_name_plural = "Partes de receta"
+        ordering = ["orden", "id"]
+
+    def __str__(self):
+        return f"{self.receta.producto.nombre} - {self.nombre}"
+
+
+class ComponenteReceta(models.Model):
+    TIPO_COMPONENTE = [
+        ("FIJO", "Insumo fijo"),
+        ("CERA", "Cera base"),
+        ("AROMA_VARIABLE", "Aroma variable"),
+        ("COLOR_VARIABLE", "Color variable"),
+    ]
+
+    parte = models.ForeignKey(
+        ParteReceta,
+        on_delete=models.CASCADE,
+        related_name="componentes"
+    )
+
+    tipo_componente = models.CharField(
+        max_length=30,
+        choices=TIPO_COMPONENTE,
+        default="FIJO"
+    )
+
     insumo = models.ForeignKey(
         Insumo,
         on_delete=models.PROTECT,
-        related_name="detalles_receta"
+        blank=True,
+        null=True,
+        related_name="componentes_receta",
+        help_text="Se usa para insumos fijos o cera base. Para color/aroma variable puede quedar vacío."
     )
-    cantidad_requerida = models.DecimalField(max_digits=10, decimal_places=2)
+
+    cantidad = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0"),
+        help_text="Cantidad requerida."
+    )
+
+    multiplicar_por_piezas = models.BooleanField(
+        default=True,
+        help_text="Si está activo, multiplica la cantidad por las piezas de la parte."
+    )
+
+    obligatorio = models.BooleanField(default=True)
+    observacion = models.TextField(blank=True, null=True)
 
     class Meta:
-        verbose_name = "Detalle receta"
-        verbose_name_plural = "Detalle recetas"
+        verbose_name = "Componente de receta"
+        verbose_name_plural = "Componentes de receta"
 
     def __str__(self):
-        return f"{self.receta.producto.nombre} - {self.insumo.nombre}"
-
-    @property
-    def costo_total(self):
-        return self.cantidad_requerida * self.insumo.costo_promedio
+        return f"{self.parte.nombre} - {self.get_tipo_componente_display()}"

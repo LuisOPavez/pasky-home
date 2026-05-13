@@ -15,6 +15,7 @@ from .selectors import (
     obtener_clientes_filtrados,
     obtener_resumen_clientes,
 )
+from .services import confirmar_y_descontar_stock_pedido
 
 
 @staff_member_required
@@ -203,7 +204,7 @@ def confirmar_stock_pedido(request, pk):
         return redirect("ventas:lista_pedidos")
 
     try:
-        pedido.confirmar_y_descontar_stock()
+        confirmar_y_descontar_stock_pedido(pedido)
         messages.success(
             request,
             f"Pedido #{pedido.id} confirmado y stock descontado correctamente."
