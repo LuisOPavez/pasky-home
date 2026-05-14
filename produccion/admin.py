@@ -19,6 +19,7 @@ class RecetaProductoAdmin(admin.ModelAdmin):
         "producto",
         "nombre",
         "activa",
+        "tiempo_fabricacion_min",
         "actualizado",
     ]
     list_filter = [

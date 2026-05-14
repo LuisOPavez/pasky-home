@@ -176,3 +176,35 @@ def obtener_insumos_activos_para_receta():
         .values("id", "nombre", "categoria")
         .order_by("categoria", "nombre")
     )    
+    
+from django.db.models import Q
+
+
+def obtener_insumos_por_categorias(categorias):
+    filtro = Q()
+
+    for categoria in categorias:
+        filtro |= Q(categoria__iexact=categoria)
+
+    return (
+        Insumo.objects
+        .filter(activo=True)
+        .filter(filtro)
+        .order_by("nombre")
+    )
+
+
+def obtener_aromas_activos():
+    return obtener_insumos_por_categorias([
+        "Aroma",
+        "Arona",
+        "Esencia",
+        "Escencia",
+    ])
+
+
+def obtener_colores_activos():
+    return obtener_insumos_por_categorias([
+        "Colorante",
+        "Color",
+    ])

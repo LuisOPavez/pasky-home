@@ -2,9 +2,146 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 
 from inventario.factories import crear_movimiento_inventario
 from inventario.models import Insumo
+
+
+CATEGORIAS_AROMA = [
+    "Aroma",
+    "Arona",
+    "Esencia",
+    "Escencia",
+]
+
+CATEGORIAS_COLOR = [
+    "Colorante",
+    "Color",
+]
+
+
+def _normalizar_texto(valor):
+    return (valor or "").strip()
+
+
+def _buscar_insumo_por_nombre_y_categoria(nombre, categorias):
+    nombre = _normalizar_texto(nombre)
+
+    if not nombre:
+        return None
+
+    filtro_categoria = Q()
+
+    for categoria in categorias:
+        filtro_categoria |= Q(categoria__iexact=categoria)
+
+    return (
+        Insumo.objects
+        .filter(activo=True)
+        .filter(filtro_categoria)
+        .filter(nombre__iexact=nombre)
+        .first()
+    )
+
+
+def _obtener_seleccion_variable(detalle_pedido, parte, tipo_seleccion):
+    seleccion = (
+        detalle_pedido.selecciones
+        .select_related("insumo", "parte_receta")
+        .filter(
+            parte_receta=parte,
+            tipo_seleccion=tipo_seleccion,
+        )
+        .first()
+    )
+
+    if seleccion:
+        return seleccion.insumo
+
+    return None
+
+
+def _resolver_insumo_variable(detalle_pedido, parte, tipo_componente):
+    if tipo_componente == "AROMA_VARIABLE":
+        insumo = _obtener_seleccion_variable(
+            detalle_pedido=detalle_pedido,
+            parte=parte,
+            tipo_seleccion="AROMA",
+        )
+
+        if insumo:
+            return insumo
+
+        return _buscar_insumo_por_nombre_y_categoria(
+            detalle_pedido.aroma_seleccionado,
+            CATEGORIAS_AROMA,
+        )
+
+    if tipo_componente == "COLOR_VARIABLE":
+        insumo = _obtener_seleccion_variable(
+            detalle_pedido=detalle_pedido,
+            parte=parte,
+            tipo_seleccion="COLOR",
+        )
+
+        if insumo:
+            return insumo
+
+        return _buscar_insumo_por_nombre_y_categoria(
+            detalle_pedido.color_seleccionado,
+            CATEGORIAS_COLOR,
+        )
+
+    return None
+
+
+def _obtener_insumo_componente(detalle_pedido, parte, componente):
+    if componente.tipo_componente in ["FIJO", "CERA"]:
+        if not componente.insumo:
+            raise ValueError(
+                f"La parte '{parte.nombre}' tiene un componente "
+                f"'{componente.get_tipo_componente_display()}' sin insumo configurado."
+            )
+
+        return componente.insumo
+
+    if componente.tipo_componente in ["AROMA_VARIABLE", "COLOR_VARIABLE"]:
+        insumo = _resolver_insumo_variable(
+            detalle_pedido=detalle_pedido,
+            parte=parte,
+            tipo_componente=componente.tipo_componente,
+        )
+
+        if not insumo:
+            if componente.tipo_componente == "AROMA_VARIABLE":
+                raise ValueError(
+                    f"El producto '{detalle_pedido.producto.nombre}' requiere seleccionar un aroma "
+                    f"para la parte '{parte.nombre}'."
+                )
+
+            if componente.tipo_componente == "COLOR_VARIABLE":
+                raise ValueError(
+                    f"El producto '{detalle_pedido.producto.nombre}' requiere seleccionar un color "
+                    f"para la parte '{parte.nombre}'."
+                )
+
+        return insumo
+
+    raise ValueError(
+        f"Tipo de componente no reconocido: {componente.tipo_componente}."
+    )
+
+
+def _calcular_cantidad_requerida(detalle_pedido, parte, componente):
+    cantidad_producto = Decimal(detalle_pedido.cantidad or 0)
+    cantidad_componente = componente.cantidad or Decimal("0")
+    cantidad_piezas = parte.cantidad_piezas or Decimal("1")
+
+    if componente.multiplicar_por_piezas:
+        return cantidad_producto * cantidad_piezas * cantidad_componente
+
+    return cantidad_producto * cantidad_componente
 
 
 def _obtener_lineas_consumo_pedido(pedido):
@@ -17,7 +154,11 @@ def _obtener_lineas_consumo_pedido(pedido):
     detalles_pedido = (
         pedido.detalles
         .select_related("producto")
-        .prefetch_related("producto__receta__detalles__insumo")
+        .prefetch_related(
+            "producto__receta__partes__componentes__insumo",
+            "selecciones__insumo",
+            "selecciones__parte_receta",
+        )
         .all()
     )
 
@@ -35,31 +176,58 @@ def _obtener_lineas_consumo_pedido(pedido):
                 f"El producto '{producto.nombre}' no tiene receta configurada."
             )
 
-        detalles_receta = receta.detalles.select_related("insumo").all()
-
-        if not detalles_receta.exists():
+        if not receta.activa:
             raise ValueError(
-                f"La receta del producto '{producto.nombre}' no tiene insumos configurados."
+                f"La receta del producto '{producto.nombre}' está inactiva."
             )
 
-        for detalle_receta in detalles_receta:
-            cantidad_producto = Decimal(detalle_pedido.cantidad or 0)
-            cantidad_requerida = (
-                detalle_receta.cantidad_requerida or Decimal("0")
-            ) * cantidad_producto
+        partes = receta.partes.all()
 
-            if cantidad_requerida <= 0:
+        if not partes.exists():
+            raise ValueError(
+                f"La receta del producto '{producto.nombre}' no tiene partes configuradas."
+            )
+
+        for parte in partes:
+            componentes = parte.componentes.select_related("insumo").all()
+
+            if not componentes.exists():
                 raise ValueError(
-                    f"La receta del producto '{producto.nombre}' tiene una cantidad inválida "
-                    f"para el insumo '{detalle_receta.insumo.nombre}'."
+                    f"La parte '{parte.nombre}' del producto '{producto.nombre}' "
+                    f"no tiene componentes configurados."
                 )
 
-            lineas_consumo.append({
-                "insumo_id": detalle_receta.insumo_id,
-                "producto_nombre": producto.nombre,
-                "cantidad_producto": detalle_pedido.cantidad,
-                "cantidad_requerida": cantidad_requerida,
-            })
+            for componente in componentes:
+                if not componente.obligatorio and componente.cantidad <= 0:
+                    continue
+
+                insumo = _obtener_insumo_componente(
+                    detalle_pedido=detalle_pedido,
+                    parte=parte,
+                    componente=componente,
+                )
+
+                cantidad_requerida = _calcular_cantidad_requerida(
+                    detalle_pedido=detalle_pedido,
+                    parte=parte,
+                    componente=componente,
+                )
+
+                if cantidad_requerida <= 0:
+                    raise ValueError(
+                        f"La receta del producto '{producto.nombre}' tiene una cantidad inválida "
+                        f"en la parte '{parte.nombre}'."
+                    )
+
+                lineas_consumo.append({
+                    "insumo_id": insumo.id,
+                    "producto_nombre": producto.nombre,
+                    "parte_nombre": parte.nombre,
+                    "tipo_componente": componente.tipo_componente,
+                    "cantidad_producto": detalle_pedido.cantidad,
+                    "cantidad_piezas": parte.cantidad_piezas,
+                    "cantidad_requerida": cantidad_requerida,
+                })
 
     return lineas_consumo
 
@@ -118,8 +286,12 @@ def confirmar_y_descontar_stock_pedido(pedido):
             costo_unitario=insumo.costo_promedio,
             referencia=f"Pedido #{pedido.id} - {linea['producto_nombre']}",
             observacion=(
-                f"Descuento automático por venta de "
-                f"{linea['cantidad_producto']} unidad(es)."
+                f"Descuento por pedido. "
+                f"Producto: {linea['producto_nombre']}. "
+                f"Parte: {linea['parte_nombre']}. "
+                f"Tipo componente: {linea['tipo_componente']}. "
+                f"Cantidad producto: {linea['cantidad_producto']}. "
+                f"Piezas parte: {linea['cantidad_piezas']}."
             ),
         )
 

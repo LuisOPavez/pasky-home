@@ -13,14 +13,30 @@ class RecetaProducto(models.Model):
     )
     nombre = models.CharField(max_length=150)
     activa = models.BooleanField(default=True)
+
+    tiempo_fabricacion_min = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Tiempo estimado de fabricación en minutos para una unidad del producto."
+    )
+
     observacion = models.TextField(blank=True, null=True)
 
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
 
-    class Meta:
-        verbose_name = "Receta de producto"
-        verbose_name_plural = "Recetas de productos"
+    @property
+    def costo_materiales(self):
+        if not self.pk:
+            return Decimal("0")
+
+        total = Decimal("0")
+
+        for parte in self.partes.all():
+            total += parte.costo_materiales
+
+        return total
 
     def __str__(self):
         return f"Receta - {self.producto.nombre}"
@@ -51,6 +67,18 @@ class ParteReceta(models.Model):
 
     def __str__(self):
         return f"{self.receta.producto.nombre} - {self.nombre}"
+    
+    @property
+    def costo_materiales(self):
+        if not self.pk:
+            return Decimal("0")
+
+        total = Decimal("0")
+
+        for componente in self.componentes.select_related("insumo").all():
+            total += componente.costo_total_estimado
+
+        return total
 
 
 class ComponenteReceta(models.Model):
@@ -103,3 +131,20 @@ class ComponenteReceta(models.Model):
 
     def __str__(self):
         return f"{self.parte.nombre} - {self.get_tipo_componente_display()}"
+    
+    @property
+    def costo_total_estimado(self):
+        cantidad = self.cantidad or Decimal("0")
+        cantidad_piezas = self.parte.cantidad_piezas or Decimal("1")
+
+        if self.multiplicar_por_piezas:
+            cantidad_total = cantidad * cantidad_piezas
+        else:
+            cantidad_total = cantidad
+
+        if self.insumo:
+            costo_unitario = self.insumo.costo_promedio or Decimal("0")
+        else:
+            costo_unitario = Decimal("0")
+
+        return cantidad_total * costo_unitario

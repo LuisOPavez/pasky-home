@@ -1,13 +1,10 @@
-from decimal import Decimal
-
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 
 from .forms import ClienteForm, PedidoForm, DetallePedidoFormSet
-from .models import Cliente, Pedido
+from .models import Cliente, Pedido, SeleccionPersonalizacionPedido
 from .selectors import (
     obtener_pedidos_filtrados,
     obtener_resumen_pedidos,
@@ -16,6 +13,68 @@ from .selectors import (
     obtener_resumen_clientes,
 )
 from .services import confirmar_y_descontar_stock_pedido
+
+
+def guardar_selecciones_personalizacion(formset):
+    """
+    Guarda las selecciones reales de aroma y color por cada detalle de pedido.
+
+    Por ahora funciona como selección global por línea de pedido:
+    - Si el producto tiene varias partes de receta, aplica el mismo aroma/color a todas.
+    - Más adelante se puede evolucionar a selección específica por parte.
+    """
+    for detalle_form in formset.forms:
+        if not hasattr(detalle_form, "cleaned_data"):
+            continue
+
+        if not detalle_form.cleaned_data:
+            continue
+
+        if detalle_form.cleaned_data.get("DELETE"):
+            continue
+
+        detalle = detalle_form.instance
+
+        if not detalle.pk or not detalle.producto_id:
+            continue
+
+        aroma = detalle_form.cleaned_data.get("aroma_insumo")
+        color = detalle_form.cleaned_data.get("color_insumo")
+
+        receta = getattr(detalle.producto, "receta", None)
+
+        if not receta:
+            continue
+
+        partes = receta.partes.all()
+
+        if aroma:
+            for parte in partes:
+                SeleccionPersonalizacionPedido.objects.update_or_create(
+                    detalle_pedido=detalle,
+                    parte_receta=parte,
+                    tipo_seleccion="AROMA",
+                    defaults={"insumo": aroma},
+                )
+        else:
+            SeleccionPersonalizacionPedido.objects.filter(
+                detalle_pedido=detalle,
+                tipo_seleccion="AROMA",
+            ).delete()
+
+        if color:
+            for parte in partes:
+                SeleccionPersonalizacionPedido.objects.update_or_create(
+                    detalle_pedido=detalle,
+                    parte_receta=parte,
+                    tipo_seleccion="COLOR",
+                    defaults={"insumo": color},
+                )
+        else:
+            SeleccionPersonalizacionPedido.objects.filter(
+                detalle_pedido=detalle,
+                tipo_seleccion="COLOR",
+            ).delete()
 
 
 @staff_member_required
@@ -49,6 +108,7 @@ def lista_pedidos(request):
 
     return render(request, "ventas/lista_pedidos.html", contexto)
 
+
 @staff_member_required
 def crear_pedido(request):
     mensaje_error = None
@@ -64,9 +124,15 @@ def crear_pedido(request):
                     formset.instance = pedido
                     formset.save()
 
-                    if "confirmar_stock" in request.POST:
-                        pedido.confirmar_y_descontar_stock()
+                    guardar_selecciones_personalizacion(formset)
 
+                    if "confirmar_stock" in request.POST:
+                        confirmar_y_descontar_stock_pedido(pedido)
+
+                messages.success(
+                    request,
+                    f"Pedido #{pedido.id} creado correctamente."
+                )
                 return redirect("ventas:lista_pedidos")
 
             except ValueError as error:
@@ -84,11 +150,81 @@ def crear_pedido(request):
         "subtitulo": "Registra pedidos, productos, personalización, pago y despacho",
         "boton": "Guardar pedido",
         "cancelar_url": "/pedidos/",
-        "admin_url": "/admin/ventas/pedido/",
         "mensaje_error": mensaje_error,
     }
 
     return render(request, "ventas/form_pedido.html", contexto)
+
+
+@staff_member_required
+def editar_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+    mensaje_error = None
+
+    if request.method == "POST":
+        form = PedidoForm(request.POST, instance=pedido)
+        formset = DetallePedidoFormSet(request.POST, instance=pedido)
+
+        if form.is_valid() and formset.is_valid():
+            try:
+                with transaction.atomic():
+                    pedido = form.save()
+                    formset.save()
+
+                    guardar_selecciones_personalizacion(formset)
+
+                    if "confirmar_stock" in request.POST and not pedido.stock_descontado:
+                        confirmar_y_descontar_stock_pedido(pedido)
+
+                messages.success(
+                    request,
+                    f"Pedido #{pedido.id} actualizado correctamente."
+                )
+                return redirect("ventas:lista_pedidos")
+
+            except ValueError as error:
+                mensaje_error = str(error)
+        else:
+            mensaje_error = "Revisa los datos ingresados en el pedido y sus detalles."
+    else:
+        form = PedidoForm(instance=pedido)
+        formset = DetallePedidoFormSet(instance=pedido)
+
+    contexto = {
+        "form": form,
+        "formset": formset,
+        "pedido": pedido,
+        "titulo": f"Editar pedido #{pedido.id}",
+        "subtitulo": f"Actualiza el pedido asociado a {pedido.cliente.nombre}",
+        "boton": "Guardar cambios",
+        "cancelar_url": "/pedidos/",
+        "mensaje_error": mensaje_error,
+    }
+
+    return render(request, "ventas/form_pedido.html", contexto)
+
+
+@staff_member_required
+def confirmar_stock_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+
+    if request.method != "POST":
+        return redirect("ventas:lista_pedidos")
+
+    try:
+        confirmar_y_descontar_stock_pedido(pedido)
+        messages.success(
+            request,
+            f"Pedido #{pedido.id} confirmado y stock descontado correctamente."
+        )
+    except ValueError as error:
+        messages.error(
+            request,
+            f"Pedido #{pedido.id}: {error}"
+        )
+
+    return redirect("ventas:lista_pedidos")
+
 
 @staff_member_required
 def lista_clientes(request):
@@ -113,6 +249,7 @@ def crear_cliente(request):
 
         if form.is_valid():
             form.save()
+            messages.success(request, "Cliente creado correctamente.")
             return redirect("ventas:lista_clientes")
     else:
         form = ClienteForm()
@@ -123,7 +260,6 @@ def crear_cliente(request):
         "subtitulo": "Registra clientes para asociarlos a pedidos, entregas y compras personalizadas",
         "boton": "Guardar cliente",
         "cancelar_url": "/clientes/",
-        "admin_url": "/admin/ventas/cliente/",
     }
 
     return render(request, "ventas/form_cliente.html", contexto)
@@ -138,6 +274,7 @@ def editar_cliente(request, pk):
 
         if form.is_valid():
             form.save()
+            messages.success(request, "Cliente actualizado correctamente.")
             return redirect("ventas:lista_clientes")
     else:
         form = ClienteForm(instance=cliente)
@@ -149,70 +286,6 @@ def editar_cliente(request, pk):
         "subtitulo": f"Actualiza los datos de {cliente.nombre}",
         "boton": "Guardar cambios",
         "cancelar_url": "/clientes/",
-        "admin_url": "/admin/ventas/cliente/",
     }
 
     return render(request, "ventas/form_cliente.html", contexto)
-
-@staff_member_required
-def editar_pedido(request, pk):
-    pedido = get_object_or_404(Pedido, pk=pk)
-    mensaje_error = None
-
-    if request.method == "POST":
-        form = PedidoForm(request.POST, instance=pedido)
-        formset = DetallePedidoFormSet(request.POST, instance=pedido)
-
-        if form.is_valid() and formset.is_valid():
-            try:
-                with transaction.atomic():
-                    pedido = form.save()
-                    formset.save()
-
-                    if "confirmar_stock" in request.POST and not pedido.stock_descontado:
-                        pedido.confirmar_y_descontar_stock()
-
-                return redirect("ventas:lista_pedidos")
-
-            except ValueError as error:
-                mensaje_error = str(error)
-        else:
-            mensaje_error = "Revisa los datos ingresados en el pedido y sus detalles."
-    else:
-        form = PedidoForm(instance=pedido)
-        formset = DetallePedidoFormSet(instance=pedido)
-
-    contexto = {
-        "form": form,
-        "formset": formset,
-        "pedido": pedido,
-        "titulo": f"Editar pedido #{pedido.id}",
-        "subtitulo": f"Actualiza el pedido asociado a {pedido.cliente.nombre}",
-        "boton": "Guardar cambios",
-        "cancelar_url": "/pedidos/",
-        "admin_url": "/admin/ventas/pedido/",
-        "mensaje_error": mensaje_error,
-    }
-
-    return render(request, "ventas/form_pedido.html", contexto)
-
-@staff_member_required
-def confirmar_stock_pedido(request, pk):
-    pedido = get_object_or_404(Pedido, pk=pk)
-
-    if request.method != "POST":
-        return redirect("ventas:lista_pedidos")
-
-    try:
-        confirmar_y_descontar_stock_pedido(pedido)
-        messages.success(
-            request,
-            f"Pedido #{pedido.id} confirmado y stock descontado correctamente."
-        )
-    except ValueError as error:
-        messages.error(
-            request,
-            f"Pedido #{pedido.id}: {error}"
-        )
-
-    return redirect("ventas:lista_pedidos")

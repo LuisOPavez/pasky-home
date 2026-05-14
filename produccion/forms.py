@@ -151,3 +151,18 @@ ComponenteRecetaFormSet = inlineformset_factory(
     extra=8,
     can_delete=True,
 )
+
+
+class RecetaProductoForm(forms.ModelForm):
+    class Meta:
+        model = RecetaProducto
+        fields = [
+            "nombre",
+            "activa",
+            "tiempo_fabricacion_min",
+            "observacion",
+        ]
+
+        widgets = {
+            "observacion": forms.Textarea(attrs={"rows": 3}),
+        }
