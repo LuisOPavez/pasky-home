@@ -168,3 +168,11 @@ def obtener_choices_movimientos():
         "tipos_movimiento": MovimientoInventario._meta.get_field("tipo_movimiento").choices,
         "origenes_movimiento": MovimientoInventario._meta.get_field("origen").choices,
     }
+    
+def obtener_insumos_activos_para_receta():
+    return list(
+        Insumo.objects
+        .filter(activo=True)
+        .values("id", "nombre", "categoria")
+        .order_by("categoria", "nombre")
+    )    

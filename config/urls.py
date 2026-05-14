@@ -46,6 +46,7 @@ urlpatterns = [
     path("compras/<int:pk>/registrar-stock/", registrar_stock_compra, name="registrar_stock_compra"),
     path("reportes/", include("reportes.urls")),
     path("compras/<int:pk>/reversar-stock/", reversar_stock_compra, name="reversar_stock_compra"),
+    path("", include("produccion.urls")),
 ]
 
 if settings.DEBUG:

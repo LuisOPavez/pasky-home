@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} | Pasky Home{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom:22px;">
+        <a href="/productos/" class="btn btn-soft">Volver a productos</a>
+        <a href="/productos/{{ producto.id }}/editar/" class="btn btn-soft">Editar producto</a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Datos generales de la receta</h3>
+
+        <div class="form-grid" style="margin-bottom:24px;">
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small style="color:var(--ph-text-soft);">{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% if field.errors %}
+                        <small style="color:var(--ph-danger);">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <h3 style="color:var(--ph-pink-strong);">Partes de la receta</h3>
+
+        <p style="color:var(--ph-text-soft);">
+            Usa partes para representar elementos del producto, por ejemplo:
+            vela principal, flor margarita, flor rosa, armado del ramo, maceta o decoración.
+        </p>
+
+        {{ formset.management_form }}
+
+        <div class="table-wrap">
+            <table class="table-pasky">
+                <thead>
+                    <tr>
+                        <th>Parte</th>
+                        <th>Cantidad piezas</th>
+                        <th>Orden</th>
+                        <th>Quitar fila</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for parte_form in formset %}
+                        <tr>
+                            <td>
+                                {{ parte_form.id }}
+                                {{ parte_form.nombre }}
+                                {% if parte_form.nombre.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ parte_form.nombre.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ parte_form.cantidad_piezas }}
+                                {% if parte_form.cantidad_piezas.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ parte_form.cantidad_piezas.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ parte_form.orden }}
+                                {% if parte_form.orden.errors %}
+                                    <small style="color:var(--ph-danger); display:block;">{{ parte_form.orden.errors }}</small>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if parte_form.DELETE %}
+                                    {{ parte_form.DELETE }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Guardar receta y partes</button>
+            <a href="/productos/" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+
+    <div class="content-card" style="margin-top:24px;">
+        <h3 style="color:var(--ph-pink-strong); margin-top:0;">Configurar componentes por parte</h3>
+
+        <p style="color:var(--ph-text-soft);">
+            Después de guardar las partes, puedes definir sus insumos fijos, cera, aroma variable y color variable.
+        </p>
+
+        <div class="table-wrap">
+            <table class="table-pasky">
+                <thead>
+                    <tr>
+                        <th>Parte</th>
+                        <th>Cantidad piezas</th>
+                        <th>Orden</th>
+                        <th>Componentes</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for parte in receta.partes.all %}
+                        <tr>
+                            <td><strong>{{ parte.nombre }}</strong></td>
+                            <td>{{ parte.cantidad_piezas }}</td>
+                            <td>{{ parte.orden }}</td>
+                            <td>
+                                <a href="/partes/{{ parte.id }}/componentes/" class="btn btn-secondary">
+                                    Configurar componentes
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4">Guarda al menos una parte para configurar componentes.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

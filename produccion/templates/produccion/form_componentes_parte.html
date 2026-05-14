@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} | Pasky Home{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+
+    <div class="page-actions" style="margin-bottom:22px;">
+        <a href="/productos/{{ producto.id }}/receta/" class="btn btn-soft">Volver a receta</a>
+        <a href="/productos/" class="btn btn-soft">Volver a productos</a>
+    </div>
+
+    <div class="content-card" style="margin-bottom:24px; background:#fff8f3;">
+        <strong style="color:var(--ph-pink-strong);">Producto:</strong> {{ producto.nombre }}<br>
+        <strong style="color:var(--ph-pink-strong);">Parte:</strong> {{ parte.nombre }}<br>
+        <strong style="color:var(--ph-pink-strong);">Cantidad piezas:</strong> {{ parte.cantidad_piezas }}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ formset.management_form }}
+
+        <div class="table-wrap">
+            <table class="table-pasky">
+                <thead>
+                    <tr>
+                        <th>Tipo componente</th>
+                        <th>Insumo</th>
+                        <th>Cantidad</th>
+                        <th>Multiplica por piezas</th>
+                        <th>Obligatorio</th>
+                        <th>Observación</th>
+                        <th>Quitar fila</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for componente_form in formset %}
+                        <tr>
+                            <td>
+                                {{ componente_form.id }}
+                                {{ componente_form.tipo_componente }}
+                            </td>
+
+                            <td>
+                                {{ componente_form.insumo }}
+                            </td>
+
+                            <td>
+                                {{ componente_form.cantidad }}
+                            </td>
+
+                            <td>
+                                {{ componente_form.multiplicar_por_piezas }}
+                            </td>
+
+                            <td>
+                                {{ componente_form.obligatorio }}
+                            </td>
+
+                            <td>
+                                {{ componente_form.observacion }}
+                            </td>
+
+                            <td>
+                                {% if componente_form.DELETE %}
+                                    {{ componente_form.DELETE }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% if componente_form.errors %}
+                            <tr>
+                                <td colspan="7">
+                                    <small style="color:var(--ph-danger);">
+                                        {{ componente_form.errors }}
+                                    </small>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="content-card" style="margin-top:24px; background:#fff8f3;">
+            <h3 style="color:var(--ph-pink-strong); margin-top:0;">Guía rápida</h3>
+            <p style="color:var(--ph-text-soft); margin-bottom:0;">
+                Usa <strong>FIJO</strong> para insumos como pabilo, brocheta, papel, etiqueta o maceta.
+                Usa <strong>CERA</strong> para la cera base.
+                Usa <strong>AROMA VARIABLE</strong> cuando el aroma se elegirá en el pedido.
+                Usa <strong>COLOR VARIABLE</strong> cuando el color se elegirá en el pedido.
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Guardar componentes</button>
+            <a href="/productos/{{ producto.id }}/receta/" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+
+</div>
+
+{{ insumos_receta_json|json_script:"insumos-receta-data" }}
+
+<script>
+    const insumosReceta = JSON.parse(
+        document.getElementById("insumos-receta-data").textContent
+    );
+
+    const categoriasPorTipo = {
+        "CERA": [
+            "materia prima",
+            "cera",
+            "cera base"
+        ],
+        "FIJO": [
+            "insumo",
+            "envase",
+            "empaque",
+            "mecha",
+            "etiqueta",
+            "decoracion",
+            "decoración",
+            "maceta",
+            "adorno"
+        ],
+        "AROMA_VARIABLE": [
+            "aroma",
+            "arona",
+            "esencia",
+            "escencia"
+        ],
+        "COLOR_VARIABLE": [
+            "colorante",
+            "color"
+        ]
+    };
+
+    function normalizarTexto(texto) {
+        return (texto || "").toString().trim().toLowerCase();
+    }
+
+    function insumoCorrespondeAlTipo(insumo, tipoComponente) {
+        const categoriasPermitidas = categoriasPorTipo[tipoComponente];
+
+        if (!categoriasPermitidas) {
+            return true;
+        }
+
+        const categoriaInsumo = normalizarTexto(insumo.categoria);
+
+        return categoriasPermitidas.includes(categoriaInsumo);
+    }
+
+    function filtrarInsumoPorTipo(selectTipo) {
+        const fila = selectTipo.closest("tr");
+
+        if (!fila) {
+            return;
+        }
+
+        const selectInsumo = fila.querySelector('select[name$="-insumo"]');
+
+        if (!selectInsumo) {
+            return;
+        }
+
+        const tipoSeleccionado = selectTipo.value;
+        const valorActual = selectInsumo.value;
+
+        selectInsumo.innerHTML = "";
+
+        const opcionVacia = document.createElement("option");
+        opcionVacia.value = "";
+        opcionVacia.textContent = "---------";
+        selectInsumo.appendChild(opcionVacia);
+
+        const insumosFiltrados = insumosReceta.filter((insumo) => {
+            return insumoCorrespondeAlTipo(insumo, tipoSeleccionado);
+        });
+
+        insumosFiltrados.forEach((insumo) => {
+            const opcion = document.createElement("option");
+            opcion.value = insumo.id;
+            opcion.textContent = insumo.nombre;
+
+            if (String(insumo.id) === String(valorActual)) {
+                opcion.selected = true;
+            }
+
+            selectInsumo.appendChild(opcion);
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const selectsTipo = document.querySelectorAll('select[name$="-tipo_componente"]');
+
+        selectsTipo.forEach((selectTipo) => {
+            filtrarInsumoPorTipo(selectTipo);
+
+            selectTipo.addEventListener("change", function () {
+                filtrarInsumoPorTipo(selectTipo);
+            });
+        });
+    });
+</script>
+{% endblock %}
