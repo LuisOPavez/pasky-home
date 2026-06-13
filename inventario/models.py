@@ -3,6 +3,43 @@ from django.db import models, transaction
 from django.utils import timezone
 
 
+class CategoriaInsumo(models.Model):
+    TIPOS_USO_RECETA = [
+        ("CERA", "Cera para velas"),
+        ("AROMA", "Aroma / esencia"),
+        ("COLOR", "Colorante"),
+        ("BASE_DIFUSOR", "Base para difusor"),
+        ("FIJO", "Insumo fijo"),
+        ("ENVASE", "Envase"),
+        ("EMPAQUE", "Empaque"),
+        ("ADORNO", "Adorno / decoración"),
+        ("ETIQUETA", "Etiqueta / tarjeta"),
+        ("ACCESORIO_AUTO", "Accesorio difusor auto"),
+        ("OTRO", "Otro"),
+    ]
+
+    nombre = models.CharField(max_length=100, unique=True)
+
+    tipo_uso_receta = models.CharField(
+        max_length=30,
+        choices=TIPOS_USO_RECETA,
+        default="OTRO",
+        help_text="Define cómo se usará esta categoría dentro de una receta."
+    )
+
+    activa = models.BooleanField(default=True)
+
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Categoría de insumo"
+        verbose_name_plural = "Categorías de insumos"
+        ordering = ["nombre"]
+
+    def __str__(self):
+        return self.nombre
+
 class Insumo(models.Model):
     UNIDADES = [
         ("GR", "Gramos"),
@@ -12,7 +49,23 @@ class Insumo(models.Model):
     ]
 
     nombre = models.CharField(max_length=100)
-    categoria = models.CharField(max_length=100, blank=True, null=True)
+
+    categoria_ref = models.ForeignKey(
+        "CategoriaInsumo",
+        on_delete=models.PROTECT,
+        related_name="insumos",
+        blank=True,
+        null=True,
+        help_text="Categoría controlada del insumo."
+    )
+
+    categoria = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Campo antiguo temporal. Usar categoria_ref para nuevas categorías."
+    )
+
     unidad_medida = models.CharField(max_length=2, choices=UNIDADES)
     stock_actual = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     stock_minimo = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -31,11 +84,24 @@ class Insumo(models.Model):
         return self.nombre
 
     @property
+    def categoria_nombre(self):
+        if self.categoria_ref:
+            return self.categoria_ref.nombre
+
+        return self.categoria or "Sin categoría"
+
+    @property
+    def tipo_uso_receta(self):
+        if self.categoria_ref:
+            return self.categoria_ref.get_tipo_uso_receta_display()
+
+        return "Sin tipo de uso"
+
+    @property
     def requiere_reposicion(self):
         stock_actual = self.stock_actual or Decimal("0")
         stock_minimo = self.stock_minimo or Decimal("0")
         return stock_actual <= stock_minimo
-
 
 class CompraInsumo(models.Model):
     fecha = models.DateField(default=timezone.now)

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db.models import F
+from django.db.models import F, Q
 
 from .models import Insumo, CompraInsumo, MovimientoInventario
 
@@ -173,38 +173,108 @@ def obtener_insumos_activos_para_receta():
     return list(
         Insumo.objects
         .filter(activo=True)
-        .values("id", "nombre", "categoria")
-        .order_by("categoria", "nombre")
-    )    
-    
-from django.db.models import Q
+        .select_related("categoria_ref")
+        .values(
+            "id",
+            "nombre",
+            "categoria",
+            "categoria_ref__nombre",
+            "categoria_ref__tipo_uso_receta",
+        )
+        .order_by("categoria_ref__nombre", "nombre")
+    )
 
 
-def obtener_insumos_por_categorias(categorias):
-    filtro = Q()
+def obtener_insumos_por_tipo_uso(tipos_uso, categorias_texto_legacy=None):
+    """
+    Obtiene insumos activos usando la nueva categoría controlada.
+    También mantiene compatibilidad con el campo antiguo categoria.
+    """
+    filtro = Q(categoria_ref__tipo_uso_receta__in=tipos_uso)
 
-    for categoria in categorias:
-        filtro |= Q(categoria__iexact=categoria)
+    if categorias_texto_legacy:
+        for categoria in categorias_texto_legacy:
+            filtro |= Q(categoria__iexact=categoria)
 
     return (
         Insumo.objects
         .filter(activo=True)
         .filter(filtro)
-        .order_by("nombre")
+        .select_related("categoria_ref")
+        .order_by("categoria_ref__nombre", "nombre")
     )
 
 
 def obtener_aromas_activos():
-    return obtener_insumos_por_categorias([
-        "Aroma",
-        "Arona",
-        "Esencia",
-        "Escencia",
-    ])
+    return obtener_insumos_por_tipo_uso(
+        ["AROMA"],
+        categorias_texto_legacy=[
+            "Aroma",
+            "Arona",
+            "Esencia",
+            "Escencia",
+        ],
+    )
 
 
 def obtener_colores_activos():
-    return obtener_insumos_por_categorias([
-        "Colorante",
-        "Color",
-    ])
+    return obtener_insumos_por_tipo_uso(
+        ["COLOR"],
+        categorias_texto_legacy=[
+            "Color",
+            "Colorante",
+        ],
+    )
+
+
+def obtener_ceras_activas():
+    return obtener_insumos_por_tipo_uso(
+        ["CERA"],
+        categorias_texto_legacy=[
+            "Cera",
+            "Cera base",
+            "Materia prima",
+            "Materia Prima",
+            "MMPP",
+        ],
+    )
+
+
+def obtener_bases_difusor_activas():
+    return obtener_insumos_por_tipo_uso(
+        ["BASE_DIFUSOR"],
+        categorias_texto_legacy=[
+            "Base difusor",
+            "Alcohol",
+            "Alcohol perfumería",
+            "Base aromática",
+        ],
+    )
+
+
+def obtener_insumos_fijos_activos():
+    return obtener_insumos_por_tipo_uso(
+        [
+            "FIJO",
+            "ENVASE",
+            "EMPAQUE",
+            "ADORNO",
+            "ETIQUETA",
+            "ACCESORIO_AUTO",
+            "OTRO",
+        ],
+        categorias_texto_legacy=[
+            "Insumo",
+            "Envase",
+            "Empaque",
+            "Mecha",
+            "Pabilo",
+            "Etiqueta",
+            "Decoración",
+            "Decoracion",
+            "Maceta",
+            "Adorno",
+            "Varilla",
+            "Clip auto",
+        ],
+    )    

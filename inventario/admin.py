@@ -1,10 +1,57 @@
 from django.contrib import admin
+
 from .models import (
+    CategoriaInsumo,
     Insumo,
     CompraInsumo,
     DetalleCompraInsumo,
     MovimientoInventario,
 )
+
+
+@admin.register(CategoriaInsumo)
+class CategoriaInsumoAdmin(admin.ModelAdmin):
+    list_display = [
+        "nombre",
+        "tipo_uso_receta",
+        "activa",
+    ]
+    list_filter = [
+        "tipo_uso_receta",
+        "activa",
+    ]
+    search_fields = [
+        "nombre",
+    ]
+
+
+@admin.register(Insumo)
+class InsumoAdmin(admin.ModelAdmin):
+    list_display = (
+        "nombre",
+        "categoria_nombre",
+        "tipo_uso_receta",
+        "unidad_medida",
+        "stock_actual",
+        "stock_minimo",
+        "costo_promedio",
+        "requiere_reposicion",
+        "activo",
+    )
+    list_filter = (
+        "categoria_ref",
+        "categoria_ref__tipo_uso_receta",
+        "unidad_medida",
+        "activo",
+    )
+    search_fields = (
+        "nombre",
+        "categoria_ref__nombre",
+        "categoria",
+    )
+    readonly_fields = (
+        "requiere_reposicion",
+    )
 
 
 class DetalleCompraInsumoInline(admin.TabularInline):
@@ -15,12 +62,34 @@ class DetalleCompraInsumoInline(admin.TabularInline):
 
 @admin.register(CompraInsumo)
 class CompraInsumoAdmin(admin.ModelAdmin):
-    list_display = ("fecha", "proveedor", "total_compra", "stock_actualizado")
-    search_fields = ("proveedor",)
-    list_filter = ("stock_actualizado", "fecha")
-    inlines = [DetalleCompraInsumoInline]
-    readonly_fields = ("total_compra", "stock_actualizado")
-    actions = ["registrar_entrada_inventario"]
+    list_display = (
+        "fecha",
+        "proveedor",
+        "total_compra",
+        "stock_actualizado",
+        "stock_reversado",
+    )
+    search_fields = (
+        "proveedor",
+    )
+    list_filter = (
+        "stock_actualizado",
+        "stock_reversado",
+        "fecha",
+    )
+    inlines = [
+        DetalleCompraInsumoInline
+    ]
+    readonly_fields = (
+        "total_compra",
+        "stock_actualizado",
+        "stock_reversado",
+        "fecha_reversa",
+        "motivo_reversa",
+    )
+    actions = [
+        "registrar_entrada_inventario",
+    ]
 
     @admin.action(description="Registrar entrada de insumos al inventario")
     def registrar_entrada_inventario(self, request, queryset):
@@ -35,22 +104,6 @@ class CompraInsumoAdmin(admin.ModelAdmin):
                 self.message_user(request, str(error), level="error")
 
 
-@admin.register(Insumo)
-class InsumoAdmin(admin.ModelAdmin):
-    list_display = (
-        "nombre",
-        "categoria",
-        "unidad_medida",
-        "stock_actual",
-        "stock_minimo",
-        "costo_promedio",
-        "requiere_reposicion",
-        "activo",
-    )
-    list_filter = ("categoria", "unidad_medida", "activo")
-    search_fields = ("nombre",)
-    readonly_fields = ("requiere_reposicion",)
-    
 @admin.register(MovimientoInventario)
 class MovimientoInventarioAdmin(admin.ModelAdmin):
     list_display = (
@@ -63,8 +116,17 @@ class MovimientoInventarioAdmin(admin.ModelAdmin):
         "costo_total",
         "referencia",
     )
-    list_filter = ("tipo_movimiento", "origen", "fecha", "insumo")
-    search_fields = ("insumo__nombre", "referencia", "observacion")
+    list_filter = (
+        "tipo_movimiento",
+        "origen",
+        "fecha",
+        "insumo",
+    )
+    search_fields = (
+        "insumo__nombre",
+        "referencia",
+        "observacion",
+    )
     readonly_fields = (
         "fecha",
         "insumo",

@@ -31,12 +31,24 @@ DEBUG = os.getenv("DJANGO_DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
+# ============================================================
+# Variables generales Pasky Home
+# ============================================================
+
+PASKY_WHATSAPP_NUMBER = os.getenv("PASKY_WHATSAPP_NUMBER", "56971967351")
+PASKY_INSTAGRAM_URL = os.getenv(
+    "PASKY_INSTAGRAM_URL",
+    "https://www.instagram.com/pasky.home.velas.cl/"
+)
+
+
 
 # Application definition
 
 INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
+    "tienda",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

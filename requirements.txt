@@ -2,5 +2,5 @@ Django
 djangorestframework
 psycopg[binary]
 python-dotenv
-Pillow
+Pillow>=10.1.0
 django-cors-headers

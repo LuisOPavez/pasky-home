@@ -1,0 +1,63 @@
+{% extends "tienda/base_tienda.html" %}
+
+{% block title %}{{ producto.nombre }} | Pasky Home{% endblock %}
+{% block meta_description %}Detalle de {{ producto.nombre }} en Pasky Home. Producto artesanal personalizable.{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+    <div class="hero-visual"></div>
+
+    <div class="hero-card">
+        <div class="hero-kicker">Producto artesanal</div>
+        <h1>{{ producto.nombre }}</h1>
+
+        {% if producto.descripcion %}
+            <p>{{ producto.descripcion }}</p>
+        {% else %}
+            <p>
+                Producto artesanal Pasky Home, ideal para regalar, decorar o personalizar
+                con aromas y colores disponibles.
+            </p>
+        {% endif %}
+
+        {% if producto.precio_venta %}
+            <div class="product-price">${{ producto.precio_venta }}</div>
+        {% endif %}
+
+        <div class="trust-item" style="margin-top:18px;">
+            <strong>Personalización disponible</strong>
+            <span>Consulta aromas, colores, mensajes y presentación por WhatsApp.</span>
+        </div>
+
+        <div class="actions-public">
+            {% if whatsapp_url %}
+                <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn-public btn-main">
+                    Consultar este producto
+                </a>
+            {% endif %}
+            <a href="/catalogo/" class="btn-public btn-soft">Volver al catálogo</a>
+        </div>
+    </div>
+</section>
+
+<section class="container-public">
+    <div class="ritual-grid">
+        <div class="ritual-card">
+            <strong>Hecho a mano</strong>
+            <p>Preparado con dedicación y cuidado en cada detalle.</p>
+        </div>
+
+        <div class="ritual-card">
+            <strong>Aromas a elección</strong>
+            <p>Consulta opciones disponibles según stock.</p>
+        </div>
+
+        <div class="ritual-card">
+            <strong>Ideal para regalar</strong>
+            <p>Perfecto para cumpleaños, fechas especiales o detalles corporativos.</p>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

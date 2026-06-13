@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Pasky Home{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Velas, aromas, difusores y regalos personalizados hechos a mano por Pasky Home.{% endblock %}">
+    <link rel="stylesheet" href="{% static 'css/tienda.css' %}">
+</head>
+<body>
+
+<header class="public-header">
+    <nav class="public-nav">
+        <a href="/" class="public-brand">
+            <img src="{% static 'img/logo-pasky-home.png' %}" alt="Pasky Home">
+            <span>Pasky Home</span>
+        </a>
+
+        <div class="public-links">
+            <a href="/">Inicio</a>
+            <a href="/catalogo/">Catálogo</a>
+            <a href="#como-comprar">Cómo comprar</a>
+            {% if instagram_url %}
+                <a href="{{ instagram_url }}" rel="noopener noreferrer" target="_blank">Instagram</a>
+            {% endif %}
+            {% if whatsapp_url %}
+                <a href="{{ whatsapp_url }}" rel="noopener noreferrer" target="_blank">WhatsApp</a>
+            {% endif %}
+        </div>
+    </nav>
+</header>
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+{% if whatsapp_url %}
+    <a href="{{ whatsapp_url }}" class="floating-whatsapp" target="_blank" rel="noopener noreferrer">
+        Consultar por WhatsApp
+    </a>
+{% endif %}
+
+<footer class="footer-public">
+    <strong>Pasky Home</strong><br>
+    Luz, aroma y amor en cada detalle artesanal.
+</footer>
+
+</body>
+</html>

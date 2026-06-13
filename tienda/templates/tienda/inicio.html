@@ -1,0 +1,167 @@
+{% extends "tienda/base_tienda.html" %}
+
+{% block title %}Pasky Home | Velas, aromas y regalos personalizados{% endblock %}
+{% block meta_description %}Velas artesanales, difusores, arreglos florales y regalos personalizados hechos a mano por Pasky Home.{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+    <div class="hero-card">
+        <div class="hero-kicker">Hecho a mano en Chile</div>
+        <h1>Regalos con aroma, calma y detalles únicos</h1>
+        <p>
+            Velas artesanales, difusores, arreglos florales y regalos personalizados
+            creados para transformar espacios y emocionar a quienes los reciben.
+        </p>
+
+        <div class="actions-public">
+            <a href="/catalogo/" class="btn-public btn-main">Explorar catálogo</a>
+            {% if whatsapp_url %}
+                <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn-public btn-soft">
+                    Quiero personalizar un regalo
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="hero-visual"></div>
+</section>
+
+<section class="trust-strip">
+    <div class="trust-item">
+        <strong>Personalizable</strong>
+        <span>Aromas, colores y detalles a elección.</span>
+    </div>
+    <div class="trust-item">
+        <strong>Artesanal</strong>
+        <span>Productos hechos con cuidado y dedicación.</span>
+    </div>
+    <div class="trust-item">
+        <strong>Regalo listo</strong>
+        <span>Ideal para cumpleaños, madres, empresas y fechas especiales.</span>
+    </div>
+    <div class="trust-item">
+        <strong>Compra simple</strong>
+        <span>Consulta disponibilidad directo por WhatsApp.</span>
+    </div>
+</section>
+
+<section class="container-public">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Elige según el momento</h2>
+            <p class="section-subtitle">Una experiencia pensada para regalar, decorar o aromatizar tu espacio.</p>
+        </div>
+    </div>
+
+    <div class="category-grid">
+        <a href="/catalogo/" class="category-card">
+            <div class="category-icon">01</div>
+            <strong>Velas artesanales</strong>
+            <p>Diseños suaves, aromas cálidos y colores personalizados.</p>
+        </a>
+
+        <a href="/catalogo/" class="category-card">
+            <div class="category-icon">02</div>
+            <strong>Difusores aromáticos</strong>
+            <p>Para hogar, oficina o automóvil, con fragancias especiales.</p>
+        </a>
+
+        <a href="/catalogo/" class="category-card">
+            <div class="category-icon">03</div>
+            <strong>Arreglos florales</strong>
+            <p>Ramos y composiciones hechas a mano para sorprender.</p>
+        </a>
+
+        <a href="/catalogo/" class="category-card">
+            <div class="category-icon">04</div>
+            <strong>Regalos personalizados</strong>
+            <p>Detalles únicos para fechas especiales, empresas y celebraciones.</p>
+        </a>
+    </div>
+</section>
+
+<section class="container-public">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Productos destacados</h2>
+            <p class="section-subtitle">Explora opciones favoritas y consulta disponibilidad.</p>
+        </div>
+        <a href="/catalogo/" class="btn-public btn-soft">Ver todo</a>
+    </div>
+
+    <div class="product-grid">
+        {% for producto in productos_destacados %}
+            <a href="/catalogo/{{ producto.id }}/" class="product-card">
+                <div class="product-image-placeholder">
+                    {{ producto.nombre }}
+                </div>
+
+                <div class="product-content">
+                    <span class="product-tag">Hecho a mano</span>
+                    <strong>{{ producto.nombre }}</strong>
+
+                    {% if producto.precio_venta %}
+                        <div class="product-price">${{ producto.precio_venta }}</div>
+                    {% endif %}
+
+                    <p>Ver detalles, aromas y personalización disponible.</p>
+                </div>
+            </a>
+        {% empty %}
+            <div class="product-card">
+                <div class="product-content">
+                    <strong>Pronto nuevos productos</strong>
+                    <p>Estamos preparando el catálogo público de Pasky Home.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container-public">
+    <div class="story-card">
+        <div>
+            <h2 class="section-title">Detalles que transmiten calma</h2>
+            <p class="section-subtitle">
+                Cada producto Pasky Home busca generar una sensación cálida:
+                luz suave, aroma agradable y una presentación pensada para emocionar.
+            </p>
+            <div class="actions-public">
+                <a href="/catalogo/" class="btn-public btn-main">Descubrir productos</a>
+            </div>
+        </div>
+
+        <div class="story-highlight">
+            Aromas que acompañan momentos
+        </div>
+    </div>
+</section>
+
+<section class="container-public" id="como-comprar">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Cómo comprar</h2>
+            <p class="section-subtitle">Un proceso simple para elegir, personalizar y confirmar.</p>
+        </div>
+    </div>
+
+    <div class="ritual-grid">
+        <div class="ritual-card">
+            <strong>1. Elige tu producto</strong>
+            <p>Revisa el catálogo y selecciona el detalle que más te guste.</p>
+        </div>
+
+        <div class="ritual-card">
+            <strong>2. Personaliza</strong>
+            <p>Define aroma, color, mensaje o presentación según disponibilidad.</p>
+        </div>
+
+        <div class="ritual-card">
+            <strong>3. Confirma por WhatsApp</strong>
+            <p>Te ayudamos a revisar valores, tiempos y forma de entrega.</p>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

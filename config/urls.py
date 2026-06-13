@@ -30,7 +30,7 @@ from inventario.views import (
 from ventas.views import lista_clientes, crear_cliente, editar_cliente
 
 urlpatterns = [
-    path("", lambda request: redirect("/dashboard/")),
+    #path("", lambda request: redirect("/dashboard/")),
     path("admin/", admin.site.urls),
     path("dashboard/", include("dashboard.urls")),
     path("inventario/", include("inventario.urls")),
@@ -47,6 +47,7 @@ urlpatterns = [
     path("reportes/", include("reportes.urls")),
     path("compras/<int:pk>/reversar-stock/", reversar_stock_compra, name="reversar_stock_compra"),
     path("", include("produccion.urls")),
+    path("", include("tienda.urls")),
 ]
 
 if settings.DEBUG:

@@ -1,0 +1,57 @@
+{% extends "tienda/base_tienda.html" %}
+
+{% block title %}Catálogo | Pasky Home{% endblock %}
+{% block meta_description %}Catálogo de velas, difusores, arreglos florales y regalos personalizados de Pasky Home.{% endblock %}
+
+{% block content %}
+
+<section class="container-public">
+    <div class="section-head">
+        <div>
+            <h1 class="section-title">Catálogo Pasky Home</h1>
+            <p class="section-subtitle">Explora productos artesanales pensados para regalar, decorar y aromatizar.</p>
+        </div>
+        {% if whatsapp_url %}
+            <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn-public btn-main">
+                Consultar disponibilidad
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="get" class="search-card">
+        <div class="search-row">
+            <input type="text" name="q" value="{{ busqueda }}" placeholder="Buscar vela, difusor, ramo, regalo...">
+            <button type="submit" class="btn-public btn-main">Buscar</button>
+        </div>
+    </form>
+
+    <div class="product-grid">
+        {% for producto in productos %}
+            <a href="/catalogo/{{ producto.id }}/" class="product-card">
+                <div class="product-image-placeholder">
+                    {{ producto.nombre }}
+                </div>
+
+                <div class="product-content">
+                    <span class="product-tag">Pasky Home</span>
+                    <strong>{{ producto.nombre }}</strong>
+
+                    {% if producto.precio_venta %}
+                        <div class="product-price">${{ producto.precio_venta }}</div>
+                    {% endif %}
+
+                    <p>Ver detalle y opciones de personalización.</p>
+                </div>
+            </a>
+        {% empty %}
+            <div class="product-card">
+                <div class="product-content">
+                    <strong>No se encontraron productos</strong>
+                    <p>Prueba con otra búsqueda o consulta por WhatsApp.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+{% endblock %}

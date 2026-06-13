@@ -1,6 +1,8 @@
 from decimal import Decimal
 from django.db import models
 from django.utils import timezone
+from django.core.validators import FileExtensionValidator
+from .validators import validar_tamano_imagen
 
 
 class Categoria(models.Model):
@@ -90,7 +92,14 @@ class Producto(models.Model):
     imagen = models.ImageField(
         upload_to="productos/",
         blank=True,
-        null=True
+        null=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=["jpg", "jpeg", "png", "webp"]
+            ),
+            validar_tamano_imagen,
+        ],
+        help_text="Imagen principal del producto. Formatos permitidos: JPG, PNG o WEBP. Máximo 3 MB."
     )
 
     permite_personalizacion = models.BooleanField(default=False)

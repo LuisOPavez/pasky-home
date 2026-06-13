@@ -1,13 +1,28 @@
 from django import forms
 from django.forms import inlineformset_factory
 
+from .constants import CATEGORIAS_INSUMO
 from .models import Insumo, CompraInsumo, DetalleCompraInsumo
 
 
 class InsumoForm(forms.ModelForm):
+    categoria = forms.ChoiceField(
+        choices=[("", "Seleccione categoría")] + CATEGORIAS_INSUMO,
+        required=True,
+        label="Categoría",
+    )
+
     class Meta:
         model = Insumo
-        fields = "__all__"
+        fields = [
+            "nombre",
+            "categoria_ref",
+            "unidad_medida",
+            "stock_actual",
+            "stock_minimo",
+            "costo_promedio",
+            "activo",
+        ]
 
 
 class CompraInsumoForm(forms.ModelForm):
