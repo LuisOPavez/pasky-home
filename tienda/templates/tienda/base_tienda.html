@@ -35,7 +35,7 @@
     {% block content %}{% endblock %}
 </main>
 
-{% if whatsapp_url %}
+{% if whatsapp_url and not ocultar_whatsapp_flotante %}
     <a href="{{ whatsapp_url }}" class="floating-whatsapp" target="_blank" rel="noopener noreferrer">
         Consultar por WhatsApp
     </a>
@@ -45,6 +45,8 @@
     <strong>Pasky Home</strong><br>
     Luz, aroma y amor en cada detalle artesanal.
 </footer>
+
+{% block extra_js %}{% endblock %}
 
 </body>
 </html>

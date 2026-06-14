@@ -24,6 +24,17 @@ def obtener_productos_publicos():
         if campo_categoria and campo_categoria.is_relation:
             productos = productos.select_related("categoria")
 
+    prefetch_campos = []
+
+    if modelo_tiene_campo(Producto, "aromas_disponibles"):
+        prefetch_campos.append("aromas_disponibles")
+
+    if modelo_tiene_campo(Producto, "colores_disponibles"):
+        prefetch_campos.append("colores_disponibles")
+
+    if prefetch_campos:
+        productos = productos.prefetch_related(*prefetch_campos)
+
     if modelo_tiene_campo(Producto, "activo"):
         productos = productos.filter(activo=True)
 

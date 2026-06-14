@@ -1,4 +1,5 @@
 from urllib.parse import quote
+from .forms import ConsultaProductoForm
 
 from django.conf import settings
 from django.http import Http404
@@ -29,11 +30,15 @@ def _obtener_whatsapp_url(mensaje):
     return f"https://wa.me/{numero_limpio}?text={quote(mensaje)}"
 
 
+def _obtener_numero_whatsapp_limpio():
+    numero = getattr(settings, "PASKY_WHATSAPP_NUMBER", "")
+
+    return "".join(
+        caracter for caracter in str(numero) if caracter.isdigit()
+    )
+
+
 def _obtener_precio_producto(producto):
-    """
-    Obtiene el precio del producto usando el campo real del modelo.
-    En Pasky Home actualmente el campo es precio.
-    """
     precio = getattr(producto, "precio", None)
 
     if precio:
@@ -98,6 +103,11 @@ def detalle_producto(request, pk):
     if not producto:
         raise Http404("Producto no disponible.")
 
+    consulta_form = ConsultaProductoForm(
+        request.GET or None,
+        producto=producto,
+    )
+
     precio = _obtener_precio_producto(producto)
     precio_texto = _formatear_precio(precio)
 
@@ -108,15 +118,39 @@ def detalle_producto(request, pk):
     if precio_texto:
         mensaje += f" Valor publicado: {precio_texto}."
 
-    mensaje += (
-        " Quisiera saber disponibilidad, aromas, colores y opciones de personalización."
-    )
+    if request.GET and consulta_form.is_valid():
+        cantidad = consulta_form.cleaned_data.get("cantidad")
+        aroma = consulta_form.cleaned_data.get("aroma")
+        color = consulta_form.cleaned_data.get("color")
+        comentario = consulta_form.cleaned_data.get("mensaje")
+
+        if cantidad:
+            mensaje += f" Cantidad: {cantidad}."
+
+        if aroma:
+            mensaje += f" Aroma seleccionado: {aroma.nombre}."
+
+        if color:
+            mensaje += f" Color seleccionado: {color.nombre}."
+
+        if comentario:
+            mensaje += f" Comentario: {comentario}."
+    else:
+        mensaje += (
+            " Quisiera saber disponibilidad, aromas, colores y opciones de personalización."
+        )
 
     contexto = {
-        "producto": producto,
-        "precio_texto": precio_texto,
-        "whatsapp_url": _obtener_whatsapp_url(mensaje),
-        "instagram_url": getattr(settings, "PASKY_INSTAGRAM_URL", ""),
-    }
+    "producto": producto,
+    "consulta_form": consulta_form,
+    "precio_texto": precio_texto,
+    "whatsapp_url": _obtener_whatsapp_url(mensaje),
+    "whatsapp_number": _obtener_numero_whatsapp_limpio(),
+    "whatsapp_base_message": (
+        f"Hola Pasky Home, quisiera consultar por el producto: {producto.nombre}."
+    ),
+    "ocultar_whatsapp_flotante": True,
+    "instagram_url": getattr(settings, "PASKY_INSTAGRAM_URL", ""),
+}
 
     return render(request, "tienda/detalle_producto.html", contexto)

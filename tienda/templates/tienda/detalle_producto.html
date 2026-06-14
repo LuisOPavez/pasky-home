@@ -6,11 +6,19 @@
 {% block content %}
 
 <section class="hero">
-    <div class="hero-visual"></div>
+    <div class="hero-visual hero-visual-product">
+        {% if producto.imagen %}
+            <img
+                src="{{ producto.imagen.url }}"
+                alt="{{ producto.nombre }}"
+                class="product-detail-image"
+            >
+        {% endif %}
+    </div>
 
     <div class="hero-card">
         <div class="hero-kicker">Producto artesanal</div>
-        <h1>{{ producto.nombre }}</h1>
+        <h1 class="product-detail-title">{{ producto.nombre }}</h1>
 
         {% if producto.descripcion %}
             <p>{{ producto.descripcion }}</p>
@@ -21,21 +29,71 @@
             </p>
         {% endif %}
 
-        {% if producto.precio_venta %}
-            <div class="product-price">${{ producto.precio_venta }}</div>
+        {% if precio_texto %}
+            <div class="product-price">{{ precio_texto }}</div>
         {% endif %}
 
-        <div class="trust-item" style="margin-top:18px;">
-            <strong>Personalización disponible</strong>
-            <span>Consulta aromas, colores, mensajes y presentación por WhatsApp.</span>
+        <div class="product-mini-info">
+            <span>Hecho a mano</span>
+            <span>Personalizable</span>
+            <span>Ideal para regalo</span>
         </div>
 
+        <form method="get" class="personalization-card">
+            <h2>Personaliza tu consulta</h2>
+            <p>
+                Selecciona las opciones disponibles y prepararemos el mensaje para WhatsApp.
+            </p>
+
+            <div class="public-form-grid">
+                <div class="public-form-field">
+                    {{ consulta_form.cantidad.label_tag }}
+                    {{ consulta_form.cantidad }}
+                    {{ consulta_form.cantidad.errors }}
+                </div>
+
+                {% if producto.permite_personalizacion %}
+                    <div class="public-form-field">
+                        {{ consulta_form.aroma.label_tag }}
+                        {{ consulta_form.aroma }}
+                        {{ consulta_form.aroma.errors }}
+                    </div>
+
+                    <div class="public-form-field">
+                        {{ consulta_form.color.label_tag }}
+                        {{ consulta_form.color }}
+                        {{ consulta_form.color.errors }}
+                    </div>
+                {% endif %}
+
+                <div class="public-form-field public-form-full">
+                    {{ consulta_form.mensaje.label_tag }}
+                    {{ consulta_form.mensaje }}
+                    {{ consulta_form.mensaje.errors }}
+                </div>
+            </div>
+
+            <div class="actions-public">
+
+
+                {% if whatsapp_url %}
+                    <a
+                        href="{{ whatsapp_url }}"
+                        id="whatsapp-consulta-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-public btn-main"
+                        data-whatsapp-number="{{ whatsapp_number }}"
+                        data-base-message="{{ whatsapp_base_message }}"
+                        data-product-price="{{ precio_texto }}"
+                    >
+                        Enviar por WhatsApp
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+
         <div class="actions-public">
-            {% if whatsapp_url %}
-                <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn-public btn-main">
-                    Consultar este producto
-                </a>
-            {% endif %}
             <a href="/catalogo/" class="btn-public btn-soft">Volver al catálogo</a>
         </div>
     </div>
@@ -60,4 +118,82 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const whatsappLink = document.getElementById("whatsapp-consulta-link");
+
+    if (!whatsappLink) {
+        return;
+    }
+
+    const cantidadInput = document.getElementById("id_cantidad");
+    const aromaInput = document.getElementById("id_aroma");
+    const colorInput = document.getElementById("id_color");
+    const mensajeInput = document.getElementById("id_mensaje");
+
+    function obtenerTextoSelect(select) {
+        if (!select || !select.value) {
+            return "";
+        }
+
+        const opcion = select.options[select.selectedIndex];
+
+        if (!opcion) {
+            return "";
+        }
+
+        return opcion.text.trim();
+    }
+
+    function actualizarWhatsapp() {
+        const numero = whatsappLink.dataset.whatsappNumber || "";
+        const baseMessage = whatsappLink.dataset.baseMessage || "";
+        const precio = whatsappLink.dataset.productPrice || "";
+
+        if (!numero || !baseMessage) {
+            return;
+        }
+
+        let mensaje = baseMessage;
+
+        if (precio) {
+            mensaje += " Valor publicado: " + precio + ".";
+        }
+
+        if (cantidadInput && cantidadInput.value) {
+            mensaje += " Cantidad: " + cantidadInput.value + ".";
+        }
+
+        const aroma = obtenerTextoSelect(aromaInput);
+
+        if (aroma) {
+            mensaje += " Aroma seleccionado: " + aroma + ".";
+        }
+
+        const color = obtenerTextoSelect(colorInput);
+
+        if (color) {
+            mensaje += " Color seleccionado: " + color + ".";
+        }
+
+        if (mensajeInput && mensajeInput.value.trim()) {
+            mensaje += " Comentario: " + mensajeInput.value.trim().substring(0, 180) + ".";
+        }
+
+        whatsappLink.href = "https://wa.me/" + numero + "?text=" + encodeURIComponent(mensaje);
+    }
+
+    [cantidadInput, aromaInput, colorInput, mensajeInput].forEach(function (campo) {
+        if (campo) {
+            campo.addEventListener("input", actualizarWhatsapp);
+            campo.addEventListener("change", actualizarWhatsapp);
+        }
+    });
+
+    actualizarWhatsapp();
+});
+</script>
 {% endblock %}
