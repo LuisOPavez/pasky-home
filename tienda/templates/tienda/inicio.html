@@ -1,4 +1,5 @@
 {% extends "tienda/base_tienda.html" %}
+{% load static %}
 
 {% block title %}Pasky Home | Velas, aromas y regalos personalizados{% endblock %}
 {% block meta_description %}Velas artesanales, difusores, arreglos florales y regalos personalizados hechos a mano por Pasky Home.{% endblock %}
@@ -24,7 +25,13 @@
         </div>
     </div>
 
-    <div class="hero-visual"></div>
+    <div class="hero-visual hero-visual-home">
+        <img
+            src="{% static 'img/hero-pasky-home.png' %}"
+            alt="Arreglo floral aromático Pasky Home"
+            class="hero-home-image"
+        >
+    </div>
 </section>
 
 <section class="trust-strip">
@@ -93,16 +100,32 @@
     <div class="product-grid">
         {% for producto in productos_destacados %}
             <a href="/catalogo/{{ producto.id }}/" class="product-card">
-                <div class="product-image-placeholder">
-                    {{ producto.nombre }}
-                </div>
+                {% if producto.imagen %}
+                    <img
+                        src="{{ producto.imagen.url }}"
+                        alt="{{ producto.nombre }}"
+                        class="product-image-real"
+                        loading="lazy"
+                    >
+                {% else %}
+                    <div class="product-image-placeholder">
+                        {{ producto.nombre }}
+                    </div>
+                {% endif %}
 
                 <div class="product-content">
                     <span class="product-tag">Hecho a mano</span>
                     <strong>{{ producto.nombre }}</strong>
 
-                    {% if producto.precio_venta %}
-                        <div class="product-price">${{ producto.precio_venta }}</div>
+                    <div class="product-mini-info">
+                        <span>Artesanal</span>
+                        {% if producto.permite_personalizacion %}
+                            <span>Personalizable</span>
+                        {% endif %}
+                    </div>
+
+                    {% if producto.precio %}
+                        <div class="product-price">${{ producto.precio }}</div>
                     {% endif %}
 
                     <p>Ver detalles, aromas y personalización disponible.</p>

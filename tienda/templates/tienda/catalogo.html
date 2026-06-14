@@ -28,16 +28,32 @@
     <div class="product-grid">
         {% for producto in productos %}
             <a href="/catalogo/{{ producto.id }}/" class="product-card">
-                <div class="product-image-placeholder">
-                    {{ producto.nombre }}
-                </div>
+                {% if producto.imagen %}
+                    <img
+                        src="{{ producto.imagen.url }}"
+                        alt="{{ producto.nombre }}"
+                        class="product-image-real"
+                        loading="lazy"
+                    >
+                {% else %}
+                    <div class="product-image-placeholder">
+                        {{ producto.nombre }}
+                    </div>
+                {% endif %}
 
                 <div class="product-content">
                     <span class="product-tag">Pasky Home</span>
                     <strong>{{ producto.nombre }}</strong>
 
-                    {% if producto.precio_venta %}
-                        <div class="product-price">${{ producto.precio_venta }}</div>
+                    <div class="product-mini-info">
+                        <span>Artesanal</span>
+                        {% if producto.permite_personalizacion %}
+                            <span>Personalizable</span>
+                        {% endif %}
+                    </div>
+
+                    {% if producto.precio %}
+                        <div class="product-price">${{ producto.precio }}</div>
                     {% endif %}
 
                     <p>Ver detalle y opciones de personalización.</p>
