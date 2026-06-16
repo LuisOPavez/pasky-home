@@ -7,6 +7,7 @@ from .models import (
     DetalleCompraInsumo,
     MovimientoInventario,
 )
+from .services import registrar_entrada_compra
 
 
 @admin.register(CategoriaInsumo)
@@ -95,7 +96,7 @@ class CompraInsumoAdmin(admin.ModelAdmin):
     def registrar_entrada_inventario(self, request, queryset):
         for compra in queryset:
             try:
-                compra.registrar_entrada_inventario()
+                registrar_entrada_compra(compra)
                 self.message_user(
                     request,
                     f"La compra #{compra.id} fue registrada en inventario correctamente."
