@@ -1,0 +1,14 @@
+.git
+.env
+.env.local
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+db.sqlite3
+media/
+staticfiles/
+backups/
+*.log

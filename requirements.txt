@@ -1,5 +1,6 @@
 Django
 djangorestframework
+gunicorn
 psycopg[binary]
 python-dotenv
 Pillow>=10.1.0
