@@ -77,6 +77,12 @@ def guardar_selecciones_personalizacion(formset):
             ).delete()
 
 
+def deshabilitar_detalles_pedido(formset):
+    for detalle_form in formset.forms:
+        for field in detalle_form.fields.values():
+            field.disabled = True
+
+
 @staff_member_required
 def lista_pedidos(request):
     busqueda = request.GET.get("q", "").strip()
@@ -163,9 +169,25 @@ def editar_pedido(request, pk):
 
     if request.method == "POST":
         form = PedidoForm(request.POST, instance=pedido)
-        formset = DetallePedidoFormSet(request.POST, instance=pedido)
 
-        if form.is_valid() and formset.is_valid():
+        if pedido.stock_descontado:
+            formset = DetallePedidoFormSet(instance=pedido)
+            deshabilitar_detalles_pedido(formset)
+
+            if form.is_valid():
+                form.save()
+                messages.success(
+                    request,
+                    f"Pedido #{pedido.id} actualizado correctamente. "
+                    "Los productos y cantidades no se modificaron porque el stock ya fue descontado."
+                )
+                return redirect("ventas:lista_pedidos")
+
+            mensaje_error = "Revisa los datos generales del pedido."
+        else:
+            formset = DetallePedidoFormSet(request.POST, instance=pedido)
+
+        if not pedido.stock_descontado and form.is_valid() and formset.is_valid():
             try:
                 with transaction.atomic():
                     pedido = form.save()
@@ -184,11 +206,14 @@ def editar_pedido(request, pk):
 
             except ValueError as error:
                 mensaje_error = str(error)
-        else:
+        elif not pedido.stock_descontado:
             mensaje_error = "Revisa los datos ingresados en el pedido y sus detalles."
     else:
         form = PedidoForm(instance=pedido)
         formset = DetallePedidoFormSet(instance=pedido)
+
+        if pedido.stock_descontado:
+            deshabilitar_detalles_pedido(formset)
 
     contexto = {
         "form": form,

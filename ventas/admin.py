@@ -25,6 +25,29 @@ class DetallePedidoInline(admin.TabularInline):
         "ganancia_estimada",
     )
 
+    def get_extra(self, request, obj=None, **kwargs):
+        if obj and obj.stock_descontado:
+            return 0
+
+        return super().get_extra(request, obj, **kwargs)
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.stock_descontado:
+            return [field.name for field in self.model._meta.fields] + [
+                "subtotal",
+                "costo_unitario_estimado",
+                "costo_total_estimado",
+                "ganancia_estimada",
+            ]
+
+        return super().get_readonly_fields(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.stock_descontado:
+            return False
+
+        return super().has_delete_permission(request, obj)
+
 
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):

@@ -143,6 +143,7 @@
             </table>
         </div>
 
+        {% if not pedido or not pedido.stock_descontado %}
         <div class="content-card" style="margin-top:24px; background:#fff8f3;">
             <h3 style="color:var(--ph-pink-strong); margin-top:0;">Opciones de inventario</h3>
 
@@ -156,6 +157,7 @@
                 descontará los insumos según la receta del producto y generará movimientos de inventario.
             </p>
         </div>
+        {% endif %}
 
         <div class="page-actions">
             <button type="submit" class="btn btn-primary">Guardar pedido</button>
